@@ -540,7 +540,7 @@ async function resetCodeFor(u) {
 }
 /* ================= OBJECTIONS (₹3,000 fee) ================= */
 const OBJ_FEE_S = { pending: ["c-pending", "Fee: pending verification"], verified: ["c-paid", "Fee verified"], rejected: ["c-rejected", "Fee rejected"] };
-const OBJ_DEC_S = { review: ["c-pending", "Under review"], upheld: ["c-paid", "Upheld · fee to be refunded"], dismissed: ["c-rejected", "Not upheld"] };
+const OBJ_DEC_S = { review: ["c-pending", "Under review"], upheld: ["c-paid", "Upheld · fee may be returned"], dismissed: ["c-rejected", "Not upheld"] };
 const objWhat = (o) => `${RACE[o.race].name} · ${RACE[o.race].dist[o.ag] || ""} · ${o.ag} ${o.g === "Boy" ? "Boys" : "Girls"}`;
 /* Images are shrunk in the browser before upload; PDFs are kept as they are (max 1.9 MB). */
 function readDoc(file, maxW = 1600) {
@@ -559,7 +559,7 @@ function vObj() {
   if (st.thanks && !DB.objections.some((x) => x.id === st.thanks)) st.thanks = null;
   if (st.thanks) { const o = DB.objections.find((x) => x.id === st.thanks); V().innerHTML = thanksCard(o, "objection"); $$("[data-th]").forEach((b) => (b.onclick = () => { st.thanks = null; st.mode = "list"; b.dataset.th === "home" ? go("home") : render(); })); return; }
   if (st.mode === "list") {
-    V().innerHTML = head("Objections", `Raise an objection about a race. Fee ${inr(OBJ_FEE)} per objection, refunded if the objection is upheld.`, `<button class="btn btn-p" id="newobj">+ Raise an objection</button>`) +
+    V().innerHTML = head("Objections", `Raise an objection about a race. Fee ${inr(OBJ_FEE)} per objection (non-refundable; CGRSA may return it if the objection is upheld).`, `<button class="btn btn-p" id="newobj">+ Raise an objection</button>`) +
       (mine.length ? `<div style="display:grid;gap:14px">${mine.map((o) => `<div class="card"><div class="rowflex"><b>${esc(objWhat(o))}</b><span class="spacer"></span><span class="chip ${OBJ_FEE_S[o.fee][0]}">${OBJ_FEE_S[o.fee][1]}</span><span class="chip ${OBJ_DEC_S[o.decision][0]}">${OBJ_DEC_S[o.decision][1]}</span></div>
         <p class="muted" style="margin-top:6px">Submitted ${fmtDT(o.created)}${o.against ? " · About: " + esc(o.against) : ""} · ${inr(o.amount)} · UTR ${esc(o.utr)}</p>${o.text ? `<p style="margin-top:6px">${esc(o.text)}</p>` : ""}
         ${o.decisionNote || o.feeNote ? `<div class="alert ${o.decision === "upheld" ? "alert-g" : o.decision === "dismissed" || o.fee === "rejected" ? "alert-r" : "alert-b"}" style="margin:10px 0 0">${esc(o.feeNote || "")}${o.feeNote && o.decisionNote ? "<br>" : ""}${esc(o.decisionNote || "")}</div>` : ""}</div>`).join("")}</div>` : `<div class="card empty">You haven’t raised any objections.</div>`);
@@ -589,7 +589,7 @@ function vObj() {
         <label class="f" data-n="amt">Amount paid (₹)<input name="amt" type="number" value="${esc(f.amt ?? OBJ_FEE)}"><span class="err-t"></span></label>
         <label class="f" data-n="dt">Payment date &amp; time<input name="dt" type="datetime-local" value="${esc(f.dt || "")}"><span class="err-t"></span></label></div>
       <button class="btn btn-p btn-block">Submit objection</button>
-      <p class="muted" style="margin-top:10px;font-size:.8rem">The fee is refunded if CGRSA upholds the objection.</p></form></div></div>`;
+      <p class="muted" style="margin-top:10px;font-size:.8rem">The fee is non-refundable. If CGRSA upholds the objection, CGRSA may choose to return it.</p></form></div></div>`;
   const of = $("#of"); $("#cancel").onclick = () => { st.mode = "list"; render(); };
   ["race", "ag", "g", "against", "text", "utr", "nm", "amt", "dt"].forEach((n) => (of[n].oninput = of[n].onchange = () => { f[n] = of[n].value; if (n === "race") { f.ag = ""; render(); } }));
   of.doc.onchange = () => { const fl = of.doc.files[0]; if (!fl) return; if (fl.size > 5 * 1024 * 1024) return toast("The file is larger than 5 MB."); docThumb(fl).then((d) => { if (!d) return toast("Upload a photo or a PDF."); st.doc = d; render(); }); };
@@ -611,7 +611,7 @@ function vObj() {
 function vObjAdmin() {
   const tab = vObjAdmin.tab || "open", all = (DB.objections || []).slice().sort((a, b) => b.created.localeCompare(a.created));
   const list = all.filter((o) => (tab === "open" ? o.fee === "pending" || o.decision === "review" : !(o.fee === "pending" || o.decision === "review")));
-  V().innerHTML = head("Objections", `Fee ${inr(OBJ_FEE)} per objection. Verify the fee against the bank statement, read the letter, then decide. The fee is refunded if upheld.`) +
+  V().innerHTML = head("Objections", `Fee ${inr(OBJ_FEE)} per objection. Verify the fee against the bank statement, read the letter, then decide. The fee is non-refundable; you may return it if the objection is upheld.`) +
     `<div class="tabs2"><button data-t="open" class="${tab === "open" ? "on" : ""}">Open (${all.filter((o) => o.fee === "pending" || o.decision === "review").length})</button><button data-t="done" class="${tab === "done" ? "on" : ""}">Decided</button></div>
     <div class="pq">${list.length ? list.map((o) => { const u = DB.users.find((x) => x.id === o.by);
       return `<div class="card"><div>
@@ -630,7 +630,7 @@ function vObjAdmin() {
   const O = (id) => DB.objections.find((x) => x.id === id);
   $$("[data-doc]").forEach((b) => (b.onclick = () => { const o = O(b.dataset.doc); modal(`<h2>Objection letter</h2><p class="muted">${esc(objWhat(o))}</p>${o.doc?.thumb ? `<img src="${o.doc.thumb}" alt="Objection letter" style="display:block;max-width:100%;margin:14px auto 0;border-radius:10px;border:1px solid var(--line)">` : `<div class="upload" style="height:320px;display:flex;align-items:center;justify-content:center;margin-top:14px">${esc(o.doc?.name || "")}<br>${o.doc?.src ? `<a class="btn btn-n" href="${esc(o.doc.src)}" target="_blank" rel="noopener">Open PDF</a>` : ""}</div>`}`, "sm"); }));
   $$("[data-shot]").forEach((b) => (b.onclick = () => { const o = O(b.dataset.shot); modal(`<h2>Fee screenshot</h2>${o.shot && o.shot !== "sample" ? `<img src="${o.shot}" alt="" style="display:block;max-width:100%;max-height:70vh;margin:14px auto 0;border-radius:10px;border:1px solid var(--line)">` : `<div class="upload" style="height:320px;display:flex;align-items:center;justify-content:center;margin-top:14px">Payment screenshot<br>(sample data has no image)</div>`}`, "sm"); }));
-  const decide2 = (id, kind) => { const o = O(id), labels = { fv: ["Fee verified", "Found in the bank statement"], fr: ["Fee not received", "Transfer not found in the bank statement"], up: ["Uphold objection", "Objection upheld. Fee will be refunded."], dm: ["Objection not upheld", "Objection reviewed and not upheld."] }[kind];
+  const decide2 = (id, kind) => { const o = O(id), labels = { fv: ["Fee verified", "Found in the bank statement"], fr: ["Fee not received", "Transfer not found in the bank statement"], up: ["Uphold objection", "Objection upheld. CGRSA may return the fee."], dm: ["Objection not upheld", "Objection reviewed and not upheld."] }[kind];
     const m = modal(`<h2>${labels[0]}</h2><p class="muted">${esc(objWhat(o))} · ${inr(o.amount)} · UTR ${esc(o.utr)}</p><label class="f" style="margin-top:14px">Note (shown to the ${DB.users.find((u) => u.id === o.by)?.role === "coach" ? "coach" : "parent"})<textarea name="n" rows="3">${esc(labels[1])}</textarea></label>
       <div class="foot"><button class="btn btn-g" data-c>Cancel</button><button class="btn ${kind === "fv" || kind === "up" ? "btn-ok" : "btn-p"}" data-s>Confirm</button></div>`, "sm");
     $("[data-c]", m).onclick = closeModal;
