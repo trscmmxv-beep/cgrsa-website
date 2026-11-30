@@ -48,7 +48,6 @@
   if (H && typeof DISCIPLINE_HEADS !== "undefined") H.innerHTML = DISCIPLINE_HEADS.map((h) => person({ ...h, role: h.discipline + " Head" })).join("");
 
   // ---------- directory cards (clubs and district bodies) ----------
-  const OFFICE = "+919425552054";
   const digits = (p) => String(p || "").replace(/\D/g, "").replace(/^0+/, "");
   const intl = (p) => { const d = digits(p); return d.length === 10 ? "91" + d : d; };
   const IC = {
@@ -78,7 +77,7 @@
     if (o.phone) a.push(`<a class="act act-call" href="tel:+${intl(o.phone)}">${svg("phone")}<span>Call</span></a>`);
     const m = mapsLink(o); if (m) a.push(`<a class="act act-map" href="${esc(m)}" target="_blank" rel="noopener">${svg("nav")}<span>Directions</span></a>`);
     if (o.email) a.push(`<a class="act act-mail" href="mailto:${esc(o.email)}">${svg("mail")}<span>Email</span></a>`);
-    if (!a.length) return `<div class="dir-soon"><span>Contact details are being added.</span><a class="act act-call" href="tel:${OFFICE}">${svg("phone")}<span>Ask the CGRSA office</span></a></div>`;
+    if (!a.length) return `<div class="dir-soon"><span>Contact details coming soon.</span></div>`;
     return `<div class="dir-actions">${a.join("")}</div>`;
   };
   const socials = (o) => {
@@ -138,7 +137,7 @@
     const draw = () => {
       const t = q.trim().toLowerCase();
       const list = CLUBS.filter((c) => (!dist || c.district === dist) && (!t || [c.name, c.district, c.area, c.address, c.headCoach].join(" ").toLowerCase().includes(t)));
-      C.innerHTML = list.length ? list.map(clubCard).join("") : `<div class="empty" style="grid-column:1/-1">No club found${dist ? " in " + esc(dist) : ""}. Is your club affiliated with CGRSA? <a href="/join#club" style="color:var(--saffron-2)">Send your club details</a>, or call the CGRSA office on <a href="tel:${OFFICE}" style="color:var(--saffron-2)">+91 94255 52054</a>.</div>`;
+      C.innerHTML = list.length ? list.map(clubCard).join("") : `<div class="empty" style="grid-column:1/-1">No club found${dist ? " in " + esc(dist) : ""}. Is your club affiliated with CGRSA? <a href="/join#club" style="color:var(--saffron-2)">Send your club details</a>.</div>`;
       const cnt = $("#club-count"); if (cnt) cnt.textContent = `${list.length} club${list.length === 1 ? "" : "s"} listed${dist ? " in " + dist : ""}`;
       observe();
     };
