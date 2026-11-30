@@ -47,35 +47,112 @@
   const H = $("#heads");
   if (H && typeof DISCIPLINE_HEADS !== "undefined") H.innerHTML = DISCIPLINE_HEADS.map((h) => person({ ...h, role: h.discipline + " Head" })).join("");
 
+  // ---------- directory cards (clubs and district bodies) ----------
+  const OFFICE = "+919425552054";
+  const digits = (p) => String(p || "").replace(/\D/g, "").replace(/^0+/, "");
+  const intl = (p) => { const d = digits(p); return d.length === 10 ? "91" + d : d; };
+  const IC = {
+    pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/>',
+    nav: '<path d="M3 11l18-8-8 18-2-8-8-2z"/>',
+    phone: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
+    chat: '<path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5z"/><path d="M9 9.5c.5 2 2.2 3.8 4.5 4.5"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    camera: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
+    people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.8.2 5 2 5 5"/>',
+    play: '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    child: '<circle cx="12" cy="5.5" r="2.5"/><path d="M12 8.5v7M8 11h8M9.5 21l2.5-5.5 2.5 5.5"/>',
+    whistle: '<circle cx="9" cy="14" r="5"/><path d="M12.5 10.5L20 6M14 4l6 2"/>',
+    skate: '<path d="M5 4v9h12a3 3 0 0 1 3 3v0H5"/><circle cx="8" cy="19" r="1.8"/><circle cx="16" cy="19" r="1.8"/>',
+    award: '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-3 5 3-1.5-7.5"/>',
+  };
+  const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+  const mapsLink = (o) => o.map || (o.address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(o.name + ", " + o.address) : "");
+  const mapEmbed = (o) => o.address ? `<div class="dir-map"><iframe title="Map: ${esc(o.name)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(o.mapQuery || o.name + ", " + o.address)}&z=15&output=embed"></iframe><a class="dir-map-open" href="${esc(mapsLink(o))}" target="_blank" rel="noopener">${svg("nav")} Open in Google Maps</a></div>` : "";
+  const waText = (o) => encodeURIComponent(`Hello ${o.contact || o.name}, I found you on cgskate.com (CGRSA). I would like to know about skating classes.`);
+  const actions = (o, kind) => {
+    const a = [];
+    const wa = o.whatsapp || o.phone;
+    if (wa) a.push(`<a class="act act-wa" href="https://wa.me/${intl(wa)}?text=${waText(o)}" target="_blank" rel="noopener">${svg("chat")}<span>WhatsApp</span></a>`);
+    if (o.phone) a.push(`<a class="act act-call" href="tel:+${intl(o.phone)}">${svg("phone")}<span>Call</span></a>`);
+    const m = mapsLink(o); if (m) a.push(`<a class="act act-map" href="${esc(m)}" target="_blank" rel="noopener">${svg("nav")}<span>Directions</span></a>`);
+    if (o.email) a.push(`<a class="act act-mail" href="mailto:${esc(o.email)}">${svg("mail")}<span>Email</span></a>`);
+    if (!a.length) return `<div class="dir-soon"><span>Contact details are being added.</span><a class="act act-call" href="tel:${OFFICE}">${svg("phone")}<span>Ask the CGRSA office</span></a></div>`;
+    return `<div class="dir-actions">${a.join("")}</div>`;
+  };
+  const socials = (o) => {
+    const s = [["website", "globe", "Website"], ["instagram", "camera", "Instagram"], ["facebook", "people", "Facebook"], ["youtube", "play", "YouTube"]].filter(([k]) => o[k]);
+    return s.length ? `<div class="dir-social">${s.map(([k, i, l]) => `<a href="${esc(o[k])}" target="_blank" rel="noopener" aria-label="${esc(o.name)} on ${l}" title="${l}">${svg(i)}<span>${l}</span></a>`).join("")}</div>` : "";
+  };
+  const row = (icon, label, val) => (val ? `<div class="dir-row">${svg(icon)}<div><small>${label}</small><span>${val}</span></div></div>` : "");
+  const chips = (arr) => (arr && arr.length ? `<div class="dir-chips">${arr.map((d) => `<span>${esc(d)}</span>`).join("")}</div>` : "");
+  const clubCard = (c) => `
+    <article class="dir-card reveal" id="club-${esc(String(c.name).toLowerCase().replace(/[^a-z0-9]+/g, "-"))}">
+      <div class="dir-head">
+        <div class="dir-logo">${img(c.logo, c.name + " logo", initials(c.name))}</div>
+        <div class="dir-title"><div class="dir-tags">${c.district ? `<span class="tag">${svg("pin")}${esc(c.area ? c.area + ", " : "")}${esc(c.district)}</span>` : ""}${c.since ? `<span class="tag tag-soft">Affiliated since ${esc(c.since)}</span>` : ""}</div>
+          <h3>${esc(c.name)}</h3>${chips(c.disciplines)}</div>
+      </div>
+      <div class="dir-body">
+        ${row("pin", "Rink / venue", esc(c.address || c.venue || ""))}
+        ${row("clock", "Training", esc(c.timings || ""))}
+        ${row("child", "Ages", esc(c.ages || ""))}
+        ${row("whistle", "Head coach", esc(c.headCoach || c.contact || ""))}
+      </div>
+      ${mapEmbed(c)}
+      ${actions(c, "club")}
+      ${socials(c)}
+    </article>`;
+  const bearer = (p) => `<div class="dir-person"><div class="ph">${img(p.photo, p.name, initials(p.name))}</div><div><small>${esc(p.post || p.role || "")}</small><b>${tba(p.name)}</b>
+      ${p.phone ? `<span class="dir-mini"><a href="https://wa.me/${intl(p.phone)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(p.name)}">${svg("chat")}</a><a href="tel:+${intl(p.phone)}" aria-label="Call ${esc(p.name)}">${svg("phone")}</a></span>` : ""}</div></div>`;
+  const districtCard = (d) => {
+    const n = (typeof CLUBS !== "undefined" ? CLUBS : []).filter((c) => c.district === d.district).length;
+    return `
+    <article class="dir-card reveal" id="district-${esc(String(d.district).toLowerCase().replace(/[^a-z0-9]+/g, "-"))}">
+      <div class="dir-head">
+        <div class="dir-logo round">${img(d.logo, d.name + " logo", initials(d.name))}</div>
+        <div class="dir-title"><div class="dir-tags"><span class="tag">${svg("pin")}${esc(d.district)} District</span>${n ? `<a class="tag tag-soft" href="/clubs?district=${encodeURIComponent(d.district)}">${n} club${n === 1 ? "" : "s"} →</a>` : ""}</div>
+          <h3>${esc(d.name)}</h3></div>
+      </div>
+      <div class="dir-body">${row("pin", "Office", esc(d.address || ""))}</div>
+      <div class="dir-people">${(d.bearers && d.bearers.length ? d.bearers : [{ post: "Office bearers", name: "" }]).map(bearer).join("")}</div>
+      ${mapEmbed(d)}
+      ${actions(d, "district")}
+      ${socials(d)}
+    </article>`;
+  };
+
   // districts
   const D = $("#districts");
-  if (D && typeof DISTRICTS !== "undefined") D.innerHTML = DISTRICTS.map((d) => `
-    <div class="panel reveal">
-      <div class="org-card"><div class="org-logo">${img(d.logo, d.name + " logo", initials(d.name))}</div>
-        <div><span class="tag">${esc(d.district)} District</span><h3 style="margin-top:8px">${esc(d.name)}</h3>
-          <div class="meta">${d.phone ? `<span>📞 <a href="tel:${esc(d.phone)}">${esc(d.phone)}</a></span>` : ""}${d.email ? `<span>✉️ <a href="mailto:${esc(d.email)}">${esc(d.email)}</a></span>` : ""}</div></div></div>
-      <div class="people">${d.bearers.length ? d.bearers.map(person).join("") : person({ name: "", post: "Office bearers" })}</div>
-    </div>`).join("");
+  if (D && typeof DISTRICTS !== "undefined") { D.className = "dir-grid"; D.innerHTML = DISTRICTS.map(districtCard).join(""); }
 
-  // clubs
+  // clubs: search + district filter (?district=Durg works as a link)
   const C = $("#clubs");
   if (C && typeof CLUBS !== "undefined") {
-    const draw = (dist) => {
-      const list = CLUBS.filter((c) => !dist || c.district === dist);
-      C.innerHTML = list.length ? list.map((c) => `
-        <div class="panel reveal">
-          <div class="org-card"><div class="org-logo">${img(c.logo, c.name + " logo", initials(c.name))}</div>
-            <div>${c.district ? `<span class="tag">${esc(c.district)}</span>` : ""}<h3 style="margin-top:8px">${esc(c.name)}</h3>
-              <div class="meta">${c.venue ? `<span>📍 ${esc(c.venue)}</span>` : ""}${c.disciplines && c.disciplines.length ? `<span>🛼 ${c.disciplines.map(esc).join(", ")}</span>` : ""}${c.contact ? `<span>👤 ${esc(c.contact)}${c.phone ? ` · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""}</span>` : ""}${c.since ? `<span>Affiliated since ${esc(c.since)}</span>` : ""}</div></div></div>
-          ${(c.coaches || []).length ? `<div class="people">${c.coaches.map((p) => person({ ...p, role: p.role || "Coach" })).join("")}</div>` : ""}
-        </div>`).join("") : `<div class="empty" style="grid-column:1/-1">The club directory is being updated. Is your club affiliated with CGRSA? <a href="join.html#club" style="color:var(--saffron-2)">Send your club details</a>.</div>`;
-      observe();
-    };
+    C.className = "dir-grid";
     const F = $("#club-filter");
     const dists = [...new Set(CLUBS.map((c) => c.district).filter(Boolean))].sort();
-    if (F) { F.innerHTML = ['<button class="on" data-d="">All districts</button>', ...dists.map((d) => `<button data-d="${esc(d)}">${esc(d)}</button>`)].join("");
-      F.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; F.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); draw(b.dataset.d); }; }
-    draw("");
+    let dist = new URLSearchParams(location.search).get("district") || "", q = "";
+    if (!dists.includes(dist)) dist = "";
+    const draw = () => {
+      const t = q.trim().toLowerCase();
+      const list = CLUBS.filter((c) => (!dist || c.district === dist) && (!t || [c.name, c.district, c.area, c.address, c.headCoach].join(" ").toLowerCase().includes(t)));
+      C.innerHTML = list.length ? list.map(clubCard).join("") : `<div class="empty" style="grid-column:1/-1">No club found${dist ? " in " + esc(dist) : ""}. Is your club affiliated with CGRSA? <a href="/join#club" style="color:var(--saffron-2)">Send your club details</a>, or call the CGRSA office on <a href="tel:${OFFICE}" style="color:var(--saffron-2)">+91 94255 52054</a>.</div>`;
+      const cnt = $("#club-count"); if (cnt) cnt.textContent = `${list.length} club${list.length === 1 ? "" : "s"} listed${dist ? " in " + dist : ""}`;
+      observe();
+    };
+    if (F) {
+      F.className = "dir-toolbar";
+      F.innerHTML = `<label class="dir-search">${svg("pin")}<input type="search" placeholder="Search by club, area or coach" aria-label="Search clubs"></label>
+        <div class="filter" role="group" aria-label="Filter by district">${['<button data-d="">All districts</button>', ...dists.map((d) => `<button data-d="${esc(d)}">${esc(d)}</button>`)].join("")}</div>
+        <p class="dir-count" id="club-count" aria-live="polite"></p>`;
+      const set = () => F.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.d === dist));
+      F.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; dist = b.dataset.d; set(); draw(); };
+      F.querySelector("input").oninput = (e) => { q = e.target.value; draw(); };
+      set();
+    }
+    draw();
   }
 
   // coaches grid

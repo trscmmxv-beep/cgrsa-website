@@ -15,7 +15,11 @@ const DISCIPLINE_HEADS = [
 ];
 
 /* ---------- District associations ---------- */
-/* logo: "assets/districts/durg.png"   bearers: [{ post: "President", name: "", photo: "" }, ...] */
+/* Each district body can have (leave "" if not known; empty items are hidden):
+   logo: "assets/districts/durg.png", address: "Office address", map: "Google Maps share link",
+   phone: "9xxxxxxxxx", whatsapp: "9xxxxxxxxx" (if different from phone), email: "",
+   website: "", instagram: "", facebook: "", youtube: "",
+   bearers: [{ post: "President", name: "", photo: "assets/people/x.jpg", phone: "" }, ...] */
 const DISTRICTS = [
   { name: "Durg Roller Sports Association",     district: "Durg",     logo: "", phone: "", email: "", bearers: [] },
   { name: "Dhamtari Roller Sports Association", district: "Dhamtari", logo: "", phone: "", email: "", bearers: [] },
@@ -26,13 +30,14 @@ const DISTRICTS = [
   { name: "Raigarh Roller Skating Association", district: "Raigarh",  logo: "", phone: "", email: "", bearers: [] },
 ];
 
-/* ---------- Affiliated clubs and their coaches ---------- */
-/* Copy this example, remove the // and fill it in:
+/* ---------- Affiliated clubs ---------- */
+/* Each club can have (leave "" if not known; empty items are hidden on the website):
   {
-    name: "Example Skating Club", district: "Durg", logo: "assets/clubs/example.png",
-    venue: "Rink address", since: 2018, disciplines: ["Speed", "Artistic"],
-    contact: "Contact person", phone: "9xxxxxxxxx",
-    coaches: [ { name: "Coach name", photo: "assets/coaches/coach-name.jpg", role: "Head Coach" } ]
+    name: "Example Skating Club", district: "Durg", area: "Bhilai", logo: "assets/clubs/example.png",
+    address: "Rink address", map: "Google Maps share link (optional – the address is used if empty)",
+    timings: "Mon–Sat, 6–8 am & 5–7 pm", ages: "5 years and above", disciplines: ["Quad", "Inline"],
+    headCoach: "Coach name", contact: "Contact person", phone: "9xxxxxxxxx", whatsapp: "9xxxxxxxxx",
+    email: "", website: "", instagram: "", facebook: "", youtube: "", since: 2018,
   },
 */
 const CLUBS = [
