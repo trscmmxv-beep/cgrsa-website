@@ -15,11 +15,11 @@ const DISCIPLINE_HEADS = [
 ];
 
 /* ---------- District associations ---------- */
-/* Each district body can have (leave "" if not known; empty items are hidden):
-   logo: "assets/districts/durg.png", address: "Office address", map: "Google Maps share link",
-   phone: "9xxxxxxxxx", whatsapp: "9xxxxxxxxx" (if different from phone), email: "",
-   website: "", instagram: "", facebook: "", youtube: "",
-   bearers: [{ post: "President", name: "", photo: "assets/people/x.jpg", phone: "" }, ...] */
+/* Each district body shows (leave "" if not known; empty items are hidden):
+   logo: "assets/districts/durg.png",
+   bearers: [{ post: "President", name: "President's name", photo: "assets/people/durg-president.jpg" }],
+   address: "Office address" or map: "Google Maps link" (used for the Directions button),
+   email: "", instagram: "", facebook: "" */
 const DISTRICTS = [
   { name: "Durg Roller Sports Association",     district: "Durg",     logo: "", phone: "", email: "", bearers: [] },
   { name: "Dhamtari Roller Sports Association", district: "Dhamtari", logo: "", phone: "", email: "", bearers: [] },
