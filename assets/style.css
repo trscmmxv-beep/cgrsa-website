@@ -424,3 +424,35 @@
 .btn.login-btn:hover{background:transparent;color:#fff}
 @media (max-width:1100px){.nav .btn.login-btn{display:inline-flex;padding:9px 16px}}
 @media (max-width:760px){.nav-cta{margin-left:auto}.nav .btn.login-btn{padding:7px 14px;font-size:.85rem;gap:6px}.nav .btn.login-btn svg{width:14px;height:14px}}
+
+  /* ---------- Review pass (30 Nov 2026): menu, skip link, contrast, safe animations ---------- */
+  .skip{position:absolute;left:12px;top:-60px;z-index:100;background:#fff;color:var(--navy);padding:10px 16px;border-radius:8px;font-weight:600}
+  .skip:focus{top:12px}
+  main:focus{outline:none}
+  html:not(.js) .reveal{opacity:1;transform:none}
+  .kicker,.contact small{color:var(--saffron-2)}
+  .menu-btn{display:none}
+  .nav-menu{display:contents}
+  @media (max-width:960px){
+    header .nav{flex-wrap:wrap;padding:8px 0;row-gap:0;gap:12px}
+    header .logo{width:44px;height:44px}
+    header .brand{gap:10px;min-width:0;flex:1}
+    header .brand-text strong{font-size:1.02rem}
+    header .brand-text span{display:none}
+    .menu-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:600 .92rem Inter,system-ui,sans-serif;cursor:pointer;flex-shrink:0}
+    .menu-btn .bars{display:grid;gap:3px}.menu-btn .bars i{display:block;width:16px;height:2px;background:currentColor;border-radius:2px;transition:.2s}
+    .menu-btn[aria-expanded="true"] .bars i:nth-child(1){transform:translateY(5px) rotate(45deg)}
+    .menu-btn[aria-expanded="true"] .bars i:nth-child(2){opacity:0}
+    .menu-btn[aria-expanded="true"] .bars i:nth-child(3){transform:translateY(-5px) rotate(-45deg)}
+    .nav-menu{display:block;width:100%;order:3;max-height:calc(100vh - 70px);overflow:auto;padding:6px 0 14px}
+    .js .nav-menu{display:none}
+    .js .nav-menu.open{display:block}
+    header .nav ul{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;overflow:visible;white-space:normal;font-size:1rem;padding:0;order:0;width:auto}
+    header .nav ul a{display:flex;align-items:center;min-height:46px;border-bottom:1px solid var(--line);opacity:1}
+    header .nav-menu .nav-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    header .nav-menu .btn{display:inline-flex;min-height:46px;justify-content:center;flex:1 1 160px}
+    .hero-grid{padding:28px 0 48px}
+  }
+  .prose{max-width:780px}.prose h2{font-size:1.6rem;margin:34px 0 10px}.prose p,.prose li{color:#d6dbf5}.prose ul{padding-left:22px;display:grid;gap:6px}.prose a{color:var(--saffron-2);text-decoration:underline}
+  .draft-flag{background:#fff4d6;color:#6b4a00;border-radius:10px;padding:12px 16px;font-weight:600;margin-bottom:20px}
+  .prose p.draft-flag{color:#6b4a00}

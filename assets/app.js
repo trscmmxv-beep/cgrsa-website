@@ -7,6 +7,20 @@
   const img = (src, alt, fallback) => src ? `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${esc(fallback)}'}))">` : `<span>${esc(fallback)}</span>`;
   const person = (p) => `<div class="person"><div class="ph">${img(p.photo, p.name, initials(p.name))}</div><div><b>${tba(p.name)}</b><small>${esc(p.role || p.post || p.discipline || "")}</small></div></div>`;
 
+  window.CGRSA_READY = true;
+  // mobile menu
+  const MB = $(".menu-btn"), MN = $("#site-menu");
+  if (MB && MN) {
+    const set = (open) => { MN.classList.toggle("open", open); MB.setAttribute("aria-expanded", open ? "true" : "false"); };
+    MB.addEventListener("click", () => set(!MN.classList.contains("open")));
+    MN.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && MN.classList.contains("open")) { set(false); MB.focus(); } });
+  }
+  // hero video: only on larger screens, without Save-Data or reduced motion
+  const HV = document.querySelector("video[data-src]");
+  if (HV && matchMedia("(min-width:961px)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection && navigator.connection.saveData)) {
+    HV.src = HV.dataset.src; HV.preload = "auto"; const pl = HV.play(); if (pl && pl.catch) pl.catch(() => {});
+  }
   // year + reveal
   document.querySelectorAll(".yr").forEach((e) => (e.textContent = new Date().getFullYear()));
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.1 });
@@ -97,7 +111,7 @@
     const table = (k, d) => AG.flatMap((a) => ["Boys", "Girls"].map((g) => {
       const rows = d.rows.filter((r) => r.age === a && r.gender === g);
       if (!rows.length) return "";
-      return `<div class="res-group"><h4>${g} · ${ageLabel(a)} <small>${rows.length} skaters</small></h4><div class="res-scroll"><table class="res-table"><thead><tr><th>#</th><th class="l">Skater name</th>${d.races.map((r) => `<th>${esc(r)}</th>`).join("")}<th>Total points</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l">${esc(r.name)}</td>${r.pts.map((p) => M[p] ? `<td><span class="medal ${M[p][0]}">${M[p][1]}</span></td>` : `<td class="res-dash">–</td>`).join("")}<td class="tot">${esc(r.total)}</td></tr>`).join("")}</tbody></table></div></div>`;
+      return `<div class="res-group"><h4>${g} · ${ageLabel(a)} <small>${rows.length} skater${rows.length === 1 ? "" : "s"}</small></h4><div class="res-scroll"><table class="res-table"><thead><tr><th>#</th><th class="l">Skater name</th>${d.races.map((r) => `<th>${esc(r)}</th>`).join("")}<th>Total points</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l">${esc(r.name)}</td>${r.pts.map((p) => M[p] ? `<td><span class="medal ${M[p][0]}">${M[p][1]}</span></td>` : `<td class="res-dash">–</td>`).join("")}<td class="tot">${esc(r.total)}</td></tr>`).join("")}</tbody></table></div></div>`;
     })).join("");
     RS.innerHTML = RESULTS.map((ev, n) => `
       <div class="res-event reveal">

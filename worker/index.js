@@ -8,7 +8,8 @@ const MAX_FILE = 1900 * 1024;
 const enc = new TextEncoder();
 
 /* ---------------- helpers ---------------- */
-const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...h } });
+const SEC = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "strict-transport-security": "max-age=31536000", "x-frame-options": "DENY", "content-security-policy": "frame-ancestors 'none'" };
+const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SEC, ...h } });
 const bad = (m, s = 400) => json({ error: m }, s);
 class HttpError extends Error { constructor(m, s = 400) { super(m); this.s = s; } }
 const nowISO = () => new Date().toISOString();
@@ -64,6 +65,7 @@ async function init(env) {
     db.prepare("CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, owner TEXT NOT NULL, mime TEXT NOT NULL, name TEXT, data BLOB NOT NULL, created TEXT NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS resets (uid TEXT PRIMARY KEY, h TEXT NOT NULL, exp INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0)"),
   ]);
   const seeded = await db.prepare("SELECT v FROM meta WHERE k='seeded'").first();
   if (!seeded) await seed(db);
@@ -99,9 +101,9 @@ async function adminExists(db) { return !!(await db.prepare("SELECT 1 FROM docs 
 
 /* login throttling: 5 wrong tries → 15 minutes */
 async function throttled(db, k) { const f = await db.prepare("SELECT n, until FROM fails WHERE k=?").bind(k).first(); return f && f.until > Date.now(); }
-async function failed(db, k) {
+async function failed(db, k, lockMs = 15 * 60e3) {
   const f = (await db.prepare("SELECT n, until FROM fails WHERE k=?").bind(k).first()) || { n: 0, until: 0 };
-  let n = f.n + 1, until = 0; if (n >= 5) { n = 0; until = Date.now() + 15 * 60e3; }
+  let n = f.n + 1, until = 0; if (n >= 5) { n = 0; until = Date.now() + lockMs; }
   await db.prepare("INSERT OR REPLACE INTO fails (k, n, until) VALUES (?, ?, ?)").bind(k, n, until).run();
 }
 const cleared = (db, k) => db.prepare("DELETE FROM fails WHERE k=?").bind(k).run();
@@ -169,7 +171,7 @@ async function sync(db, me, body) {
   // users (accounts)
   const gmap = {}, newGuardians = new Set();
   for (const d of puts("users")) {
-    const ex = await getDoc(db, "users", d.id); delete d.pass;
+    const ex = await getDoc(db, "users", d.id); delete d.pass; delete d.resetCode; delete d.resetUntil;
     if (isA) {
       if (d.login && (!ex || ex.login !== d.login)) { const dup = (await usersByLogin(db, d.login)).filter((u) => u.id !== d.id && u.login.toLowerCase() === d.login.toLowerCase()); if (dup.length) throw new HttpError(`${d.login} is already used by another account.`); }
       if (ex && ex.role === "admin" && d.role !== "admin") throw new HttpError("The admin account can’t be changed to another role.");
@@ -263,6 +265,9 @@ async function sync(db, me, body) {
       if (c === "users") { const u = await getDoc(db, "users", id); if (u?.role === "admin") throw new HttpError("The admin account can’t be deleted."); stmts.push(db.prepare("DELETE FROM creds WHERE uid=?").bind(id), db.prepare("DELETE FROM sessions WHERE uid=?").bind(id)); }
       stmts.push(db.prepare("DELETE FROM docs WHERE coll=? AND id=?").bind(c, String(id)));
     }
+    for (const d of puts("payments")) { const ex = await getDoc(db, "payments", d.id); if (ex && ex.status !== d.status) stmts.push(audit(db, me.name, `[server] Payment ${d.utr || d.id} from ${d.payerName}: ${ex.status} → ${d.status}`)); }
+    for (const d of puts("users")) { const ex = await getDoc(db, "users", d.id); if (ex && (ex.role !== d.role || !!ex.pending !== !!d.pending || (ex.active !== false) !== (d.active !== false) || ex.login !== d.login)) stmts.push(audit(db, me.name, `[server] Account ${d.name} (${d.login}) changed: role ${d.role}${d.pending ? ", pending" : ""}${d.active === false ? ", disabled" : ""}`)); }
+    for (const c of Object.keys(ch)) if ((ch[c].del || []).length) stmts.push(audit(db, me.name, `[server] Deleted ${ch[c].del.length} ${c} record(s)`));
     // a disabled account is signed out everywhere
     for (const d of puts("users")) if (d.active === false) stmts.push(db.prepare("DELETE FROM sessions WHERE uid=?").bind(d.id));
   }
@@ -336,6 +341,8 @@ async function api(req, env, url) {
     if (!phoneOk(phone)) return bad("Enter a valid 10-digit mobile number.");
     if (email && !/^\S+@\S+\.\S+$/.test(email)) return bad("Enter a valid email address, or leave it empty.");
     if (!pwOk(body.p1)) return bad("Use at least 8 characters, with letters and a number.");
+    if (body.consent !== true) return bad("Please tick the consent box to continue.");
+    const consentAt = nowISO();
     const ex = (await usersByLogin(db, phone)).find((u) => u.login === phone);
     const hasPass = ex && (await db.prepare("SELECT 1 FROM creds WHERE uid=? AND pass IS NOT NULL").bind(ex.id).first());
     if (hasPass) return bad("An account already exists for this mobile number. Sign in, or use “Forgot password?”.");
@@ -344,18 +351,24 @@ async function api(req, env, url) {
       if (ex) {
         if (ex.role !== "guardian") return bad("This mobile number belongs to another account. Contact the CGRSA office.");
         const kids = (await all(db, "SELECT data FROM docs WHERE coll='students' AND g=?", ex.guardianId)).map(parse);
+        const ck = "claim:" + phone;
+        if (await throttled(db, ck)) return json({ claim: true, error: "Too many wrong dates of birth for this number. Please contact the CGRSA office or your coach." }, 429);
         if (!body.cdob) return json({ claim: true, error: "Skaters are already registered under this number. Enter one child’s date of birth to confirm." }, 400);
-        if (!kids.some((s) => s.dob === body.cdob)) { await failed(db, k); return json({ claim: true, error: "That date of birth doesn’t match the skaters registered under this number." }, 400); }
-        await db.batch([db.prepare("UPDATE docs SET data=? WHERE coll='users' AND id=?").bind(JSON.stringify({ ...ex, name, alt: email }), ex.id),
+        if (!kids.some((s) => s.dob === body.cdob)) {
+          await failed(db, ck, 24 * 3600e3); await failed(db, k);
+          await db.batch([audit(db, "Security", `Wrong child date of birth entered while claiming parent number ${phone}`), bump(db)]);
+          return json({ claim: true, error: "That date of birth doesn’t match the skaters registered under this number." }, 400); }
+        await cleared(db, ck);
+        await db.batch([db.prepare("UPDATE docs SET data=? WHERE coll='users' AND id=?").bind(JSON.stringify({ ...ex, name, alt: email, consentAt }), ex.id),
           db.prepare("INSERT OR REPLACE INTO creds (uid, pass) VALUES (?, ?)").bind(ex.id, pass), audit(db, name, `Created parent account ${phone} (linked ${kids.length} existing skater${kids.length > 1 ? "s" : ""})`), bump(db)]);
         return json({ ok: true, msg: `Account created. ${kids.length} skater${kids.length > 1 ? "s are" : " is"} linked to your account. Please sign in.` });
       }
-      const gid = rid("g"), u = { id: "u-" + gid, role: "guardian", guardianId: gid, name, login: phone, alt: email, active: true, created: nowISO() };
+      const gid = rid("g"), u = { id: "u-" + gid, role: "guardian", guardianId: gid, name, login: phone, alt: email, active: true, consentAt, created: nowISO() };
       await db.batch([db.prepare("INSERT INTO docs (coll, id, data) VALUES ('users', ?, ?)").bind(u.id, JSON.stringify(u)), db.prepare("INSERT INTO creds (uid, pass) VALUES (?, ?)").bind(u.id, pass), audit(db, name, `Created parent account ${phone}`), bump(db)]);
       return json({ ok: true, msg: "Account created. Please sign in." });
     }
     if (ex) return bad("This mobile number is already registered as a parent’s number. Use a different number for your coach account, or contact the CGRSA office.");
-    const u = { id: rid("u-req"), role: "coach", coachId: null, pending: true, name, login: phone, alt: email, active: true, created: nowISO() };
+    const u = { id: rid("u-req"), role: "coach", coachId: null, pending: true, name, login: phone, alt: email, active: true, consentAt, created: nowISO() };
     await db.batch([db.prepare("INSERT INTO docs (coll, id, data) VALUES ('users', ?, ?)").bind(u.id, JSON.stringify(u)), db.prepare("INSERT INTO creds (uid, pass) VALUES (?, ?)").bind(u.id, pass), audit(db, name, `Requested a coach account (${phone})`), bump(db)]);
     return json({ ok: true, pending: true, name });
   }
@@ -363,10 +376,16 @@ async function api(req, env, url) {
   if (path === "reset" && method === "POST") {
     const id = str(body.id, 120).toLowerCase(), k = "reset:" + id;
     if (await throttled(db, k)) return bad("Too many attempts. Please wait 15 minutes and try again.", 429);
-    const u = (await usersByLogin(db, id)).find((x) => x.resetCode);
-    if (!u || !safeEq(String(u.resetCode), str(body.code, 6)) || Date.now() > (u.resetUntil || 0)) { await failed(db, k); return bad("That reset code isn’t valid. Ask CGRSA for a new one."); }
+    let u = null, row = null;
+    for (const x of await usersByLogin(db, id)) { const r = await db.prepare("SELECT * FROM resets WHERE uid=?").bind(x.id).first(); if (r) { u = x; row = r; break; } }
+    const good = row && row.exp > Date.now() && safeEq(row.h, await sha256hex("reset:" + str(body.code, 6)));
+    if (!good) {
+      await failed(db, k);
+      if (row) { if (row.tries + 1 >= 5 || row.exp <= Date.now()) await db.batch([db.prepare("DELETE FROM resets WHERE uid=?").bind(row.uid), audit(db, "Security", `Reset code for ${u.login} cancelled after wrong tries or expiry`), bump(db)]); else await db.prepare("UPDATE resets SET tries=tries+1 WHERE uid=?").bind(row.uid).run(); }
+      return bad("That reset code isn’t valid. Ask CGRSA for a new one."); }
     if (!pwOk(body.p1)) return bad("Use at least 8 characters, with letters and a number.");
     const nu = { ...u }; delete nu.resetCode; delete nu.resetUntil;
+    await db.prepare("DELETE FROM resets WHERE uid=?").bind(u.id).run();
     await db.batch([db.prepare("UPDATE docs SET data=? WHERE coll='users' AND id=?").bind(JSON.stringify(nu), u.id), db.prepare("INSERT OR REPLACE INTO creds (uid, pass, totp) VALUES (?, ?, (SELECT totp FROM creds WHERE uid=?))").bind(u.id, await hashPw(body.p1), u.id),
       db.prepare("DELETE FROM sessions WHERE uid=?").bind(u.id), audit(db, u.name, `Set a new password with a reset code (${u.login})`), bump(db)]);
     await cleared(db, k); return json({ ok: true, login: u.login });
@@ -403,6 +422,16 @@ async function api(req, env, url) {
     return json({ ok: true });
   }
 
+  if (path === "resetcode" && method === "POST") {
+    if (me.role !== "admin") return bad("Only CGRSA can issue reset codes.", 403);
+    const u = await getDoc(db, "users", str(body.uid, 80)); if (!u) return bad("Account not found.", 404);
+    if (u.role === "admin") return bad("Use “CGRSA admin recovery” with the setup code to reset the admin account.");
+    const n = new Uint32Array(1); let code; do { crypto.getRandomValues(n); } while (n[0] >= 4294000000); code = String(100000 + (n[0] % 900000));
+    await db.batch([db.prepare("INSERT OR REPLACE INTO resets (uid, h, exp, tries) VALUES (?, ?, ?, 0)").bind(u.id, await sha256hex("reset:" + code), Date.now() + 30 * 60e3),
+      audit(db, me.name, `Issued a password reset code for ${u.name} (${u.login})`), bump(db)]);
+    return json({ code });
+  }
+
   if (path === "sync" && method === "POST") {
     try { return json(await sync(db, me, body)); } catch (e) { if (e instanceof HttpError) return bad(e.message, e.s); throw e; }
   }
@@ -411,6 +440,9 @@ async function api(req, env, url) {
     const ct = req.headers.get("content-type") || "";
     if (!/^(image\/(jpeg|png)|application\/pdf)$/.test(ct)) return bad("Only JPG, PNG or PDF files can be uploaded.");
     const buf = await req.arrayBuffer(); if (!buf.byteLength || buf.byteLength > MAX_FILE) return bad("The file is too large (maximum 1.9 MB).");
+    const b = new Uint8Array(buf.slice(0, 8)), sig = (a) => a.every((v, i) => b[i] === v);
+    const real = sig([0xff, 0xd8, 0xff]) ? "image/jpeg" : sig([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) ? "image/png" : sig([0x25, 0x50, 0x44, 0x46, 0x2d]) ? "application/pdf" : null;
+    if (!real || real !== ct) return bad("This file isn’t a real JPG, PNG or PDF. Please upload a photo or PDF.");
     const today = await db.prepare("SELECT COUNT(*) n FROM files WHERE owner=? AND created > ?").bind(me.id, new Date(Date.now() - 86400e3).toISOString()).first();
     if (me.role !== "admin" && today.n > 300) return bad("Too many uploads today. Contact the CGRSA office.", 429);
     const id = rid("f"); await db.prepare("INSERT INTO files (id, owner, mime, name, data, created) VALUES (?, ?, ?, ?, ?, ?)").bind(id, me.id, ct, str(req.headers.get("x-name"), 120), buf, nowISO()).run();
@@ -418,9 +450,14 @@ async function api(req, env, url) {
   }
   const fm = path.match(/^file\/(f[a-z0-9]{6,12})$/);
   if (fm && method === "GET") {
-    const f = await db.prepare("SELECT owner, mime, data FROM files WHERE id=?").bind(fm[1]).first();
+    const f = await db.prepare("SELECT owner, mime, data, name FROM files WHERE id=?").bind(fm[1]).first();
     if (!f || (me.role !== "admin" && f.owner !== me.id)) return bad("Not found.", 404);
-    return new Response(f.data, { headers: { "content-type": f.mime, "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" } });
+    if (me.role === "admin" && f.owner !== me.id) {
+      const doc = await db.prepare("SELECT coll, data FROM docs WHERE coll IN ('students','payments','objections') AND instr(data, ?) > 0 LIMIT 1").bind("/api/file/" + fm[1]).first();
+      const d = doc ? JSON.parse(doc.data) : {}, what = !doc ? "a file" : doc.coll === "students" ? `the Aadhaar copy of ${d.name}` : doc.coll === "payments" ? `the payment screenshot from ${d.payerName}` : "an objection document";
+      await db.batch([audit(db, me.name, `Opened ${what}`), bump(db)]);
+    }
+    return new Response(f.data, { headers: { "content-type": f.mime, "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-frame-options": "SAMEORIGIN", "content-security-policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox; frame-ancestors 'self'" } });
   }
   return bad("Not found.", 404);
 }

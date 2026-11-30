@@ -427,6 +427,9 @@ function renderLogin() {
       <label class="f">Create a password <small>· at least 8 characters, with letters and a number</small><input name="p1" type="password" autocomplete="new-password" required></label>
       <label class="f">Confirm password<input name="p2" type="password" autocomplete="new-password" required></label>
       ${(a.role || "guardian") === "coach" ? `<div class="alert alert-a">Coach accounts are activated after CGRSA checks them, because coaches can see skaters’ details.</div>` : ""}
+      <label class="check" style="align-items:flex-start;margin:4px 0 14px"><input type="checkbox" name="consent" required style="margin-top:3px"><span style="font-size:.86rem;line-height:1.45">${(a.role || "guardian") === "coach"
+        ? "I will use skaters’ details only to manage their training and championship entries. I have read the <a href=\"/privacy\" target=\"_blank\" rel=\"noopener\">Privacy Notice</a>."
+        : "I am the parent or legal guardian of the skaters I register. I have read the <a href=\"/privacy\" target=\"_blank\" rel=\"noopener\">Privacy Notice</a> and agree that CGRSA may use these details, including date of birth and ID document, to verify age and manage championship entries."}</span></label>
       <button class="btn btn-p btn-block">Create account</button></form>`;
   if (a.step === "pending") body = `<h2>Almost there</h2><p class="sub">Thank you, ${esc(a.name || "")}.</p>
     <div class="alert alert-a">Your coach account is waiting for approval by CGRSA. You’ll be able to sign in once it’s approved.</div>
@@ -472,7 +475,7 @@ function renderLogin() {
   $("#app").innerHTML = `<div class="login-wrap">
     <aside class="login-side"><div class="brand"><img src="${LOGO}" alt="CGRSA logo"><div><b>Chhattisgarh Roller<br>Skating Association</b><span>Member portal</span></div></div>
       <div><h1>Register. Pay.<br><em>Skate.</em></h1><p>Championship registration, race numbers and payment status for skaters, parents and coaches across Chhattisgarh.</p>
-      <ul><li>Register skaters for CGRSA championships</li><li>Pay the ${inr(FEE)} entry fee by UPI QR</li><li>Track verification and race numbers</li></ul></div>
+      <ul><li>Register skaters for CGRSA championships</li><li>Pay the ${inr(FEE)} entry fee${PAY_QR ? " by UPI QR" : " (payment details will be shared here)"}</li><li>Track verification and race numbers</li></ul></div>
       <p style="font-size:.78rem;opacity:.55">cgskate.com</p></aside>
     <main class="login-main"><div class="login-card">${body}</div></main></div>`;
   $$("[data-tab]").forEach((b) => (b.onclick = () => { AUTH = { step: b.dataset.tab }; renderLogin(); }));
@@ -513,7 +516,8 @@ async function signUp(f) {
   if (!/^[6-9]\d{9}$/.test(phone)) return fail("Enter a valid 10-digit mobile number.");
   if (!pwOk(f.p1.value)) return fail("Use at least 8 characters, with letters and a number.", { claim: AUTH.claim });
   if (f.p1.value !== f.p2.value) return fail("The two passwords don’t match.", { claim: AUTH.claim });
-  const d = await api("signup", { role, name, phone, email, p1: f.p1.value, cdob: f.cdob ? f.cdob.value : "" });
+  if (!f.consent.checked) return fail("Please tick the consent box to continue.", { claim: AUTH.claim });
+  const d = await api("signup", { role, name, phone, email, p1: f.p1.value, cdob: f.cdob ? f.cdob.value : "", consent: true });
   if (d.error) return fail(d.error, { claim: d.claim || AUTH.claim });
   if (d.pending) { AUTH = { step: "pending", name }; return renderLogin(); }
   AUTH = { step: "login", id: phone, ok: d.msg }; renderLogin();
@@ -526,12 +530,11 @@ async function doLogin(id, pw) {
   if (d.mfa === "code") { AUTH = { step: "mfa" }; return renderLogin(); }
   finishLogin();
 }
-function resetCodeFor(u) {
-  const code = String(100000 + Math.floor(Math.random() * 900000)); u.resetCode = code; u.resetUntil = Date.now() + 24 * 3600e3;
-  log(`Issued a password reset code for ${u.name} (${u.login})`); save();
-  const m = modal(`<h2>Reset code</h2><p class="muted">Give this code to <b>${esc(u.name)}</b> (${esc(u.login)}) by phone. It works once, for 24 hours.</p>
-    <div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:3.4rem;font-weight:800;letter-spacing:10px;text-align:center;margin:18px 0;color:var(--navy)">${code}</div>
-    <div class="alert alert-b">They choose “I have a reset code” on the sign-in page, enter the code and set a new password. Their old password keeps working until then.</div>
+async function resetCodeFor(u) {
+  const d = await api("resetcode", { uid: u.id }); if (d.error) return toast(d.error);
+  const m = modal(`<h2>Reset code</h2><p class="muted">Before giving this code, call back <b>${esc(u.name)}</b> on the registered number ${esc(u.login)}. It works once, for 30 minutes.</p>
+    <div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:3.4rem;font-weight:800;letter-spacing:10px;text-align:center;margin:18px 0;color:var(--navy)">${esc(d.code)}</div>
+    <div class="alert alert-b">They choose “I have a reset code” on the sign-in page, enter the code and set a new password. Their old password keeps working until then. Five wrong tries cancel the code.</div>
     <div class="foot"><button class="btn btn-n" data-c>Done</button></div>`, "sm");
   $("[data-c]", m).onclick = closeModal;
 }
@@ -543,21 +546,13 @@ const objWhat = (o) => `${RACE[o.race].name} · ${RACE[o.race].dist[o.ag] || ""}
 function readDoc(file, maxW = 1600) {
   return new Promise((res) => {
     if (file.type === "application/pdf") { if (file.size > 1.9 * 1024 * 1024) return res({ err: "PDF files can be at most 1.9 MB. Take a photo instead." }); const fr = new FileReader(); fr.onload = () => res({ name: file.name, pdf: true, src: fr.result }); fr.onerror = () => res(null); return fr.readAsDataURL(file); }
-    if (!/^image\//.test(file.type)) return res(null);
+    if (!/^image\/(jpeg|png)$/.test(file.type)) return res(null);
     const img = new Image(); img.onload = () => { const w = Math.min(maxW, img.naturalWidth), c = document.createElement("canvas"); c.width = w; c.height = Math.round(w * img.naturalHeight / img.naturalWidth); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res({ name: file.name, thumb: c.toDataURL("image/jpeg", 0.8) }); };
     img.onerror = () => res(null); img.src = URL.createObjectURL(file);
   });
 }
 function docThumb(file) {
   return readDoc(file, 1400).then((d) => (d && d.err ? (toast(d.err), null) : d));
-}
-function docThumbOld(file) {
-  return new Promise((res) => {
-    if (file.type === "application/pdf") return res({ name: file.name, pdf: true });
-    if (!/^image\//.test(file.type)) return res(null);
-    const img = new Image(); img.onload = () => { const c = document.createElement("canvas"), w = 420; c.width = w; c.height = Math.round(w * img.naturalHeight / img.naturalWidth); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res({ name: file.name, thumb: c.toDataURL("image/jpeg", 0.7) }); };
-    img.onerror = () => res(null); img.src = URL.createObjectURL(file);
-  });
 }
 function vObj() {
   const st = vObj.st || (vObj.st = { mode: "list", form: {} }), e = DB.events[0], mine = (DB.objections || []).filter((o) => o.by === ME.id).sort((a, b) => b.created.localeCompare(a.created));
@@ -584,7 +579,7 @@ function vObj() {
       <h3 style="margin-top:8px">2 · Upload the written objection</h3>
       <label class="f" data-n="doc">Photo or scan of your signed objection letter <small>· required</small>
         <div class="upload" style="margin-top:6px;text-align:left;display:flex;gap:14px;align-items:center">${st.doc?.thumb ? `<img src="${st.doc.thumb}" alt="" style="width:70px;height:90px;object-fit:cover;border-radius:6px;border:1px solid var(--line)">` : ""}
-          <div style="flex:1">${st.doc ? `<b style="color:var(--green)">✓ ${esc(st.doc.name)}</b><br>` : "<b>Take a photo of the letter, or upload a PDF</b><br>JPG, PNG or PDF, up to 5 MB.<br>"}<input type="file" name="doc" accept="image/*,application/pdf" style="margin-top:8px;border:0;padding:0"></div></div><span class="err-t"></span></label>
+          <div style="flex:1">${st.doc ? `<b style="color:var(--green)">✓ ${esc(st.doc.name)}</b><br>` : "<b>Take a photo of the letter, or upload a PDF</b><br>JPG, PNG or PDF, up to 5 MB.<br>"}<input type="file" name="doc" accept="image/jpeg,image/png,application/pdf" style="margin-top:8px;border:0;padding:0"></div></div><span class="err-t"></span></label>
       <h3 style="margin-top:8px">3 · Pay ${inr(OBJ_FEE)} and upload the screenshot</h3>
       <label class="f" data-n="rc">Payment screenshot <small>· required</small>${shotBox(st)}<span class="err-t"></span></label>
       ${readNote(st)}
@@ -1277,7 +1272,7 @@ function vAccounts() {
       <td><a href="#" data-ad="${s.id}">View (masked)</a></td><td>${!u.pass ? '<span class="chip c-unpaid">Not signed up yet</span>' : `<span class="chip ${u.active ? "c-paid" : "c-off"}">${u.active ? "Active" : "Disabled"}</span>`}</td>
       <td class="rowflex">${u.pass ? `<button class="btn btn-g btn-s" data-rp="${u.id}">Reset password</button><button class="btn btn-g btn-s" data-tu="${u.id}">${u.active ? "Disable" : "Enable"}</button>` : ""}</td></tr>`; }).join("")}</table></div>`;
   $("#aq").oninput = (e) => { vAccounts.q = e.target.value; const p = e.target.selectionStart; render(); const n = $("#aq"); n.focus(); n.setSelectionRange(p, p); };
-  $$("[data-ad]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); const sa = stu(a.dataset.ad); modal(`<h2>Aadhaar copy</h2><p class="muted">${esc(sa.name)} · private document, visible to admin only. Access is recorded.</p>${sa.aadhaar && sa.aadhaar.startsWith("/api/file/") ? `<iframe src="${esc(sa.aadhaar)}" title="Aadhaar copy" style="width:100%;height:62vh;border:1px solid var(--line);border-radius:10px;margin-top:14px;background:#fff"></iframe><p style="margin-top:8px"><a href="${esc(sa.aadhaar)}" target="_blank" rel="noopener">Open in a new tab</a></p>` : `<div class="upload" style="height:200px;display:flex;align-items:center;justify-content:center;margin-top:14px">No Aadhaar copy uploaded.</div>`}`, "sm"); log(`Viewed Aadhaar copy of ${stu(a.dataset.ad).name}`); save(); }));
+  $$("[data-ad]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); const sa = stu(a.dataset.ad); modal(`<h2>Aadhaar copy</h2><p class="muted">${esc(sa.name)} · private document, visible to admin only. Access is recorded.</p>${sa.aadhaar && sa.aadhaar.startsWith("/api/file/") ? `<iframe src="${esc(sa.aadhaar)}" title="Aadhaar copy" style="width:100%;height:62vh;border:1px solid var(--line);border-radius:10px;margin-top:14px;background:#fff"></iframe><p style="margin-top:8px"><a href="${esc(sa.aadhaar)}" target="_blank" rel="noopener">Open in a new tab</a></p>` : `<div class="upload" style="height:200px;display:flex;align-items:center;justify-content:center;margin-top:14px">No Aadhaar copy uploaded.</div>`}`, "sm");  save(); }));
   $$("[data-rp]").forEach((b) => (b.onclick = () => resetCodeFor(DB.users.find((x) => x.id === b.dataset.rp))));
   $$("[data-tu]").forEach((b) => (b.onclick = () => { const u = DB.users.find((x) => x.id === b.dataset.tu); u.active = !u.active; log(`${u.active ? "Enabled" : "Disabled"} account ${u.login}`); save(); render(); }));
 }
@@ -1498,8 +1493,8 @@ function dummyQR() {
   if (PAY_QR) return `<img src="${PAY_QR}" alt="CGRSA UPI payment QR code" style="width:100%;display:block;border-radius:10px">`;
   return `<div class="qr-soon"><b>Payment details will be shared soon</b><span>The official CGRSA UPI QR code will appear here. You can register now and pay later from “Pay fees”.</span></div>`;
 }
-/* Prototype check: is this a phone screenshot (tall, flat app colours) rather than a camera photo or document?
-   The real portal also reads the text (OCR) and only accepts it if it shows the UTR and amount entered. */
+/* Quick check that this looks like a phone payment screenshot. It is only a hint for the payer:
+   every payment is still verified by CGRSA against the bank statement before approval. */
 function checkShot(file) {
   return new Promise((res) => {
     if (!/^image\/(png|jpe?g)$/.test(file.type)) return res({ ok: false, msg: "Only JPG or PNG screenshots are accepted." });
@@ -1520,13 +1515,6 @@ function checkShot(file) {
     };
     img.src = url;
   });
-}
-function readShot(amount) {
-  return new Promise((res) => setTimeout(() => {
-    let utr; do { utr = "4026" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0"); } while (DB.payments.some((p) => p.utr === utr) || (DB.objections || []).some((o) => o.utr === utr));
-    const d = new Date(Date.now() - 4 * 60e3), pad = (n) => String(n).padStart(2, "0");
-    res({ utr, nm: ME.name, amt: amount, dt: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` });
-  }, 1100));
 }
 function shotBox(st) {
   return `<div class="upload" style="margin-top:6px;text-align:left;display:flex;gap:14px;align-items:center">
