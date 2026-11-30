@@ -107,7 +107,8 @@
       ${p.phone ? `<span class="dir-mini"><a href="https://wa.me/${intl(p.phone)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(p.name)}">${svg("chat")}</a><a href="tel:+${intl(p.phone)}" aria-label="Call ${esc(p.name)}">${svg("phone")}</a></span>` : ""}</div></div>`;
   const districtCard = (d) => {
     const n = (typeof CLUBS !== "undefined" ? CLUBS : []).filter((c) => c.district === d.district).length;
-    const pres = (d.bearers || []).find((p) => /president/i.test(p.post || "")) || { post: "President", name: d.president || "", photo: d.presidentPhoto || "" };
+    const find = (re) => (d.bearers || []).find((p) => re.test(p.post || ""));
+    const heads = [["President", find(/^president/i)], ["General Secretary", find(/general\s*secretary|^secretary/i)]].filter(([, p]) => p && p.name);
     const a = [], m = mapsLink(d);
     if (m) a.push(`<a class="act act-map" href="${esc(m)}" target="_blank" rel="noopener">${svg("nav")}<span>Directions</span></a>`);
     if (d.email) a.push(`<a class="act act-mail" href="mailto:${esc(d.email)}">${svg("mail")}<span>Email</span></a>`);
@@ -119,7 +120,7 @@
         <div class="dir-title"><div class="dir-tags"><span class="tag">${svg("pin")}${esc(d.district)} District</span>${n ? `<a class="tag tag-soft" href="/clubs?district=${encodeURIComponent(d.district)}">${n} club${n === 1 ? "" : "s"} →</a>` : ""}</div>
           <h3>${esc(d.name)}</h3></div>
       </div>
-      ${pres.name ? `<div class="dir-president"><div class="ph">${img(pres.photo, pres.name, initials(pres.name))}</div><div><small>President</small><b>${esc(pres.name)}</b></div></div>` : ""}
+      ${heads.length ? `<div class="dir-heads">${heads.map(([post, p]) => `<div class="dir-president"><div class="ph">${img(p.photo, p.name, initials(p.name))}</div><div><small>${post}</small><b>${esc(p.name)}</b></div></div>`).join("")}</div>` : ""}
       ${a.length ? `<div class="dir-actions">${a.join("")}</div>` : ""}
       ${soc.length ? `<div class="dir-social">${soc.map(([k, i, l]) => `<a href="${esc(d[k])}" target="_blank" rel="noopener" aria-label="${esc(d.name)} on ${l}" title="${l}">${svg(i)}<span>${l}</span></a>`).join("")}</div>` : ""}
     </article>`;

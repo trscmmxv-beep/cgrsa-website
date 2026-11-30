@@ -17,7 +17,8 @@ const DISCIPLINE_HEADS = [
 /* ---------- District associations ---------- */
 /* Each district body shows (leave "" if not known; empty items are hidden):
    logo: "assets/districts/durg.png",
-   bearers: [{ post: "President", name: "President's name", photo: "assets/people/durg-president.jpg" }],
+   bearers: [{ post: "President", name: "", photo: "assets/people/durg-president.jpg" },
+             { post: "General Secretary", name: "", photo: "assets/people/durg-secretary.jpg" }],
    address: "Office address" or map: "Google Maps link" (used for the Directions button),
    email: "", instagram: "", facebook: "" */
 const DISTRICTS = [
