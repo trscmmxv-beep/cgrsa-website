@@ -1308,7 +1308,7 @@ function vAccounts() {
   V().innerHTML = head("Skaters & accounts", "Parents create their own account with their mobile number. One parent account can hold several skaters. Use Reset password to give someone a reset code.") +
     `<div class="filters"><input id="aq" placeholder="Search skater or mobile" value="${esc(vAccounts.q || "")}"></div>
     <div class="tbl-wrap"><table><tr><th>Skater</th><th>DOB</th><th>Parent &amp; login</th><th>Club / coach</th><th>Aadhaar</th><th>Account</th><th></th></tr>
-    ${list.map((s) => { const u = DB.users.find((x) => x.guardianId === s.guardianId); return `<tr><td><b>${esc(s.name)}</b><div class="muted">RSFI ${esc(s.rsfi)} · ${esc(s.school)}</div></td><td>${fmtD(s.dob)}</td>
+    ${list.map((s) => { const u = DB.users.find((x) => x.guardianId === s.guardianId); return `<tr><td><b>${esc(s.name)}</b><div class="muted">RSFI ${esc(s.rsfi || "—")} · ${esc(s.school)}</div></td><td>${fmtD(s.dob)}</td>
       <td><b>${esc(u.name)}</b> · ${esc(u.login)}<div class="muted">${DB.students.filter((x) => x.guardianId === s.guardianId).length} skater(s)</div></td>
       <td>${esc(clubName(s))}<div class="muted">${esc(coachName(s))}</div></td>
       <td><a href="#" data-ad="${s.id}">View (masked)</a></td><td>${!u.pass ? '<span class="chip c-unpaid">Not signed up yet</span>' : `<span class="chip ${u.active ? "c-paid" : "c-off"}">${u.active ? "Active" : "Disabled"}</span>`}</td>
@@ -1340,7 +1340,7 @@ function mCard(r, opts = {}) {
   const s = stu(r.studentId), e = ev(r.eventId), ag = ageGroup(ageOn(s.dob, e.cutoff));
   const par = DB.users.find((u) => u.role === "guardian" && u.guardianId === s.guardianId);
   return `<div class="m-card">
-    <div class="m-top"><div><b>${esc(opts.title || s.name)}</b><div class="m-sub">${opts.sub || `RSFI ${esc(s.rsfi || "—")} · ${esc(s.gender)}`}</div></div>${chip(r.status)}</div>
+    <div class="m-top"><div><b>${esc(opts.title || s.name)}</b><div class="m-sub">${opts.sub || `${s.rsfi ? `RSFI ${esc(s.rsfi)} · ` : ""}${esc(s.gender)}`}</div></div>${chip(r.status)}</div>
     <div class="m-kv"><div><small>Race no.</small><span>${RN(r)}</span></div><div><small>Age group</small><span>${ag || "—"}</span></div><div><small>Category</small><span>${esc(r.cat)}</span></div></div>
     <div class="m-races"><small>Races</small>${r.races.length ? r.races.map((x) => `<span class="tag">${esc(RACE[x].name)}</span>`).join("") : '<span class="muted">Events to be announced</span>'}</div>
     ${opts.parent ? `<div class="m-foot">Parent: ${esc(par?.name || "—")} · <a href="tel:+91${esc(s.phone)}">${esc(s.phone)}</a></div><button class="btn btn-g btn-s" data-info="${r.id}" style="margin-top:10px;width:100%">Full details</button>` : ""}</div>`;
@@ -1351,7 +1351,7 @@ function regInfo(id) {
   const m = modal(`<h2>${esc(s.name)}</h2><p class="muted">${esc(e.name)} · ${evDates(e)}</p>
     <dl class="review" style="margin-top:14px"><dt>Race number</dt><dd><b>${RN(r)}</b>${r.raceNo ? "" : ' <span class="muted">(given by CGRSA after the fee is paid)</span>'}</dd>
       <dt>Entry fee</dt><dd>${chip(r.status)} <b style="margin-left:6px">${inr(regFee(r))}</b>${pay ? `<div class="muted">UTR ${esc(pay.utr)} · ${fmtDT(pay.date)}</div>` : ""}</dd>
-      <dt>Gender · age group</dt><dd>${esc(s.gender)} · ${esc(ag)}</dd><dt>Date of birth</dt><dd>${fmtD(s.dob)}</dd><dt>RSFI number</dt><dd>${esc(s.rsfi)}</dd>
+      <dt>Gender · age group</dt><dd>${esc(s.gender)} · ${esc(ag)}</dd><dt>Date of birth</dt><dd>${fmtD(s.dob)}</dd><dt>RSFI number</dt><dd>${esc(s.rsfi || "Not given")}</dd>
       <dt>Category</dt><dd>${esc(r.cat)}</dd>
       <dt>Races</dt><dd>${r.races.map((x) => `<span class="tag">${esc(RACE[x].name)} · ${esc(RACE[x].dist[ag] || "")}</span>`).join("") || '<span class="muted">Events to be announced</span>'}</dd>
       <dt>Parent</dt><dd>${esc(par?.name || "—")} · <a href="tel:+91${esc(s.phone)}">${esc(s.phone)}</a></dd>
@@ -1384,7 +1384,7 @@ function vGuardianHome() {
     payBanner() + `<div class="alert alert-b">All your children are under this one mobile number. To add another child, use “Register a skater” and choose “+ New skater”.</div>` +
     `<div style="display:grid;gap:16px">${kids.map((s) => { const rs = DB.regs.filter((r) => r.studentId === s.id);
       return `<div class="card"><div class="kid"><div class="avatar">${esc(s.name.split(" ").map((w) => w[0]).join("").slice(0, 2))}</div>
-        <div><h3 style="margin:0">${esc(s.name)}</h3><p class="muted">RSFI ${esc(s.rsfi)} · ${esc(s.gender)} · born ${fmtD(s.dob)} · ${esc(clubName(s))} · Coach: ${esc(coachName(s))}</p></div></div>
+        <div><h3 style="margin:0">${esc(s.name)}</h3><p class="muted">${s.rsfi ? `RSFI ${esc(s.rsfi)} · ` : ""}${esc(s.gender)} · born ${fmtD(s.dob)} · ${esc(clubName(s))} · Coach: ${esc(coachName(s))}</p></div></div>
         ${rs.length ? `<div class="m-list phone-only" style="margin-top:14px">${rs.map((r) => mCard(r, { title: ev(r.eventId).name, sub: evDates(ev(r.eventId)) })).join("")}</div>` : ""}
         ${rs.length ? `<div class="tbl-wrap desk-only" style="margin-top:14px"><table><tr><th>Championship</th><th>Race no.</th><th>Category</th><th>Races</th><th>Payment</th></tr>
           ${rs.map((r) => `<tr><td>${esc(ev(r.eventId).name)}<div class="muted">${evDates(ev(r.eventId))}</div></td><td><b>${RN(r)}</b></td><td>${esc(r.cat)}</td><td>${r.races.map((x) => `<span class="tag">${esc(RACE[x].name)}</span>`).join("") || '<span class="muted">To be announced</span>'}</td>
@@ -1417,14 +1417,14 @@ function regForm({ eventId, into, manual }) {
       const existingParent = !state.sid && ME.role !== "guardian" && /^[6-9]\d{9}$/.test(s.phone || "") ? DB.users.find((u) => u.role === "guardian" && u.login === s.phone) : null;
       h = `${steps}<div class="sec-t">1 · Skater details</div>
         ${f("ev", "Championship", `<select name="ev">${DB.events.filter((x) => x.open).map((x) => `<option value="${x.id}" ${x.id === state.eventId ? "selected" : ""}>${esc(x.name)} · ${evDates(x)}</option>`).join("")}</select>`)}
-        ${avail.length ? f("sid", "Skater", `<select name="sid"><option value="">+ New skater</option>${avail.map((x) => `<option value="${x.id}" ${x.id === state.sid ? "selected" : ""}>${esc(x.name)} · RSFI ${esc(x.rsfi)}</option>`).join("")}</select>`, ME.role === "guardian" ? "· choose a skater you’ve registered before, or add a new one" : "") : ""}
+        ${avail.length ? f("sid", "Skater", `<select name="sid"><option value="">+ New skater</option>${avail.map((x) => `<option value="${x.id}" ${x.id === state.sid ? "selected" : ""}>${esc(x.name)}${x.rsfi ? ` · RSFI ${esc(x.rsfi)}` : ""}</option>`).join("")}</select>`, ME.role === "guardian" ? "· choose a skater you’ve registered before, or add a new one" : "") : ""}
         ${f("name", "Skater name", `<input name="name" value="${esc(s.name || "")}" ${lock}>`)}
         <div class="grid2">${f("parent", "Parent’s name", `<input name="parent" value="${esc(state.sid ? DB.users.find((u) => u.guardianId === stu(state.sid).guardianId)?.name : s.parent || "")}" ${lock || (ME.role === "guardian" || existingParent ? "disabled" : "")}>`, "· father or mother")}
         ${f("phone", "Mobile number", `<input name="phone" inputmode="numeric" maxlength="10" value="${esc(s.phone || (ME.role === "guardian" ? ME.login : ""))}" ${lock || (ME.role === "guardian" ? "disabled" : "")}>`, "· parent’s login; one number for all their children")}</div>
         ${existingParent ? `<div class="alert alert-b">This mobile number already belongs to <b>${esc(existingParent.name)}</b>. The new skater will be added to the same parent account.</div>` : ""}
         <div class="grid2">${f("gender", "Gender", `<select name="gender" ${lock}><option value="">Select</option>${["Boy", "Girl"].map((g) => `<option ${s.gender === g ? "selected" : ""}>${g}</option>`).join("")}</select>`)}
           ${f("dob", "Date of birth", `<input name="dob" type="date" value="${esc(s.dob || "")}" ${lock}>`)}</div>
-        <div class="grid2">${f("school", "School", `<input name="school" value="${esc(s.school || "")}" ${lock}>`)}${f("rsfi", "RSFI registration number", `<input name="rsfi" value="${esc(s.rsfi || "")}" ${lock}>`)}</div>
+        <div class="grid2">${f("school", "School", `<input name="school" value="${esc(s.school || "")}" ${lock}>`)}${f("rsfi", "RSFI registration number", `<input name="rsfi" value="${esc(s.rsfi || "")}" ${lock}>`, "(not mandatory for this local championship)")}</div>
         <div class="grid2">${f("district", "District", `<select name="district" ${lock}><option value="">Select</option>${DISTRICTS.map((d) => `<option ${s.district === d ? "selected" : ""}>${d}</option>`).join("")}</select>`)}${f("city", "City", `<input name="city" value="${esc(s.city || "")}" ${lock}>`)}</div>
         <div class="grid2">${f("clubId", "Club name", `<select name="clubId" ${lock}><option value="">Select club</option>${clubOpts.map((c) => `<option value="${c.id}" ${s.clubId === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="other" ${s.clubId === "other" ? "selected" : ""}>Other (club not listed)</option><option value="none" ${s.clubId === "none" ? "selected" : ""}>No club (individual)</option></select>`, "· clubs registered with CGRSA")}
           ${f("coachId", "Coach name", `<select name="coachId" ${ME.role === "coach" ? "disabled" : lock}><option value="">Select coach</option>${coachOpts.map((c) => `<option value="${c.id}" ${s.coachId === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="other" ${s.coachId === "other" ? "selected" : ""}>Other (coach not listed)</option><option value="none" ${s.coachId === "none" ? "selected" : ""}>No coach</option></select>`, "· coaches listed on cgskate.com")}</div>
@@ -1441,8 +1441,8 @@ function regForm({ eventId, into, manual }) {
       h = `${steps}<div class="sec-t">2 · Discipline &amp; races</div>
         <div class="rule"><span>Age on ${fmtD(e.cutoff)}: <b>${age}</b> · Age group</span><b>${ag}</b></div>
         ${dup ? `<div class="alert alert-r">${esc(s.name)} is already registered for this championship (race no. ${RN(dup)}).</div>` : ""}
-        ${f("cat", "Discipline", `<select name="cat"><option value="">Select</option>${[["Quad", "Quad"], ["Inline", "Inline"], ["Promotional", "Promotional (Toy Inline / Tenacity)"], ["Artistic", "Artistic"], ["Skateboarding", "Skateboarding"]].filter(([v]) => v === "Promotional" ? e.cats.some((c) => c.startsWith("Promotional")) : e.cats.includes(v)).map(([v, l]) => `<option value="${v}" ${(state.cat.startsWith("Promotional") ? "Promotional" : state.cat) === v ? "selected" : ""}>${l}</option>`).join("")}</select>`, "· Quad skaters see only Quad races; Inline skaters only Inline races")}
-        ${state.cat.startsWith("Promotional") ? f("promo", "Promotional event", `<select name="promo"><option value="">Select</option>${["Toy Inline", "Tenacity"].map((x) => `<option ${state.cat === "Promotional – " + x ? "selected" : ""}>${x}</option>`).join("")}</select>`, "· same age groups as Quad and Inline") : ""}
+        ${f("cat", "Discipline", `<select name="cat"><option value="">Select</option>${[["Quad", "Quad"], ["Inline", "Inline"], ["Promotional", `Promotional (${["Toy Inline", "Tenacity"].filter((x) => e.cats.includes("Promotional – " + x)).join(" / ")})`], ["Artistic", "Artistic"], ["Skateboarding", "Skateboarding"]].filter(([v]) => v === "Promotional" ? e.cats.some((c) => c.startsWith("Promotional")) : e.cats.includes(v)).map(([v, l]) => `<option value="${v}" ${(state.cat.startsWith("Promotional") ? "Promotional" : state.cat) === v ? "selected" : ""}>${l}</option>`).join("")}</select>`, "· Quad skaters see only Quad races; Inline skaters only Inline races")}
+        ${state.cat.startsWith("Promotional") ? f("promo", "Promotional event", `<select name="promo"><option value="">Select</option>${["Toy Inline", "Tenacity"].filter((x) => e.cats.includes("Promotional – " + x)).map((x) => `<option ${state.cat === "Promotional – " + x ? "selected" : ""}>${x}</option>`).join("")}</select>`, "· same age groups as Quad and Inline") : ""}
         ${state.cat && !isSpeed(state.cat) ? `<div class="alert alert-b">Events for ${esc(state.cat === "Promotional" ? "Promotional" : state.cat)} will be announced by CGRSA. You can register now; events will be added later.</div>` : ""}
         ${pool.length ? `<div class="rule"><span>${e.rule === "cgrsa" ? `RSFI rule · ${state.cat} ${ag}: up to ${max} of ${pool.length} race${pool.length === 1 ? "" : "s"}` : "Event rule"}</span><b><span id="cnt">${chosen}</span> of ${max} chosen</b></div>
           <div class="races">${pool.map((x) => { const on = state.races.includes(x), dis = !on && chosen >= max;
@@ -1463,7 +1463,7 @@ function regForm({ eventId, into, manual }) {
       const ag = ageGroup(ageOn(s.dob, e.cutoff));
       h = `${steps}<div class="sec-t">4 · Review</div>
         <dl class="review"><dt>Championship</dt><dd><b>${esc(e.name)}</b><br>${evDates(e)} · ${esc(e.venue)}</dd><dt>Skater</dt><dd>${esc(s.name)} · ${esc(s.gender)} · ${ag}</dd><dt>Parent</dt><dd>${esc(state.sid ? DB.users.find((u) => u.guardianId === stu(state.sid).guardianId)?.name : DB.users.find((u) => u.role === "guardian" && u.login === s.phone)?.name || s.parent)} · ${esc(s.phone)}</dd>
-          <dt>Date of birth</dt><dd>${fmtD(s.dob)}</dd><dt>RSFI number</dt><dd>${esc(s.rsfi)}</dd><dt>School</dt><dd>${esc(s.school)}</dd><dt>Place</dt><dd>${esc(s.city)}, ${esc(s.district)}</dd>
+          <dt>Date of birth</dt><dd>${fmtD(s.dob)}</dd><dt>RSFI number</dt><dd>${esc(s.rsfi || "Not given")}</dd><dt>School</dt><dd>${esc(s.school)}</dd><dt>Place</dt><dd>${esc(s.city)}, ${esc(s.district)}</dd>
           <dt>Club</dt><dd>${esc(clubName(s))}</dd><dt>Coach</dt><dd>${esc(coachName(s))}</dd><dt>Category</dt><dd>${esc(state.cat)}</dd>
           <dt>Races</dt><dd>${state.races.map((x) => `<span class="tag">${esc(RACE[x].name)}</span>`).join("") || '<span class="muted">To be announced</span>'}</dd>
           <dt>Race number</dt><dd class="muted">Given by CGRSA after registration closes</dd><dt>Entry fee</dt><dd><b>${inr(regFee({ races: state.races }))}</b>${state.races.some((x) => RACE[x].team) ? ` <span class="muted">(${inr(FEE)} + relay ${inr(RELAY_FEE)})</span>` : ""}</dd></dl>
@@ -1493,8 +1493,7 @@ function regForm({ eventId, into, manual }) {
           if (!s.dob) ok = !!err("dob", "Enter date of birth.");
           else if (!ageGroup(ageOn(s.dob, ev(state.eventId).cutoff))) ok = !!err("dob", "Skaters must be at least 6 years old on the cut-off date.");
           if (!s.school) ok = !!err("school", "Enter the school name.");
-          if (!s.rsfi) ok = !!err("rsfi", "Enter the RSFI registration number.");
-          else if (DB.students.some((x) => x.rsfi === s.rsfi)) ok = !!err("rsfi", "A skater with this RSFI number is already registered. Choose them from the Skater list.");
+          if (s.rsfi && DB.students.some((x) => x.rsfi === s.rsfi)) ok = !!err("rsfi", "A skater with this RSFI number is already registered. Choose them from the Skater list.");
           if (!s.district) ok = !!err("district", "Select district.");
           if (!s.city) ok = !!err("city", "Enter city.");
           const ep = DB.users.find((u) => u.role === "guardian" && u.login === s.phone);
@@ -1541,7 +1540,7 @@ function regForm({ eventId, into, manual }) {
           let g = DB.users.find((u) => u.role === "guardian" && u.login === state.s.phone);
           if (!g) { const gid = uid("g"); g = { id: "u-" + gid, role: "guardian", guardianId: gid, name: state.s.parent, login: state.s.phone, pass: null, active: true }; DB.users.push(g); created = state.s.phone; }
           const { parent, ...sd } = state.s; s = { id: uid("s"), ...sd, guardianId: g.guardianId, cat: state.cat, aadhaar: state.fileData || "" }; DB.students.push(s);
-          log(`Added skater ${s.name} (RSFI ${s.rsfi})${created ? " (parent " + created + " can create an account to see it)" : " under parent " + g.name}`);
+          log(`Added skater ${s.name}${s.rsfi ? ` (RSFI ${s.rsfi})` : ""}${created ? " (parent " + created + " can create an account to see it)" : " under parent " + g.name}`);
         }
         s.cat = state.cat;
         const cash = host.querySelector("[name=cash]")?.checked;

@@ -83,8 +83,8 @@ async function seed(db) {
     .map(([id, name, district]) => ({ id, name, district, active: true }));
   const coaches = []; // coaches create their own accounts and CGRSA approves them (no pre-filled coach list)
   const events = [{ id: "e1", name: "Chhattisgarh State Roller Sports Ranking Championship 2027", date: "2027-01-08", end: "2027-01-10", time: "08:00", venue: "Pink Ground, Bilaspur",
-    cutoff: "2027-12-31", rule: "cgrsa", custom: 2, races: ["q1", "q2", "q3", "i1", "i2", "i3", "i4", "i6", "i7"],
-    cats: ["Quad", "Inline", "Promotional – Toy Inline", "Promotional – Tenacity", "Artistic", "Skateboarding"], open: true, certs: false }];
+    cutoff: "2027-12-31", rule: "cgrsa", custom: 2, races: ["q1", "q2", "q3", "i1", "i2", "i3", "i4", "i7"], // rink races + relay, as set on the live portal (no Elimination, road or mixed relay)
+    cats: ["Quad", "Inline", "Promotional – Toy Inline"], open: true, certs: false }];
   const put = (coll, d) => db.prepare("INSERT OR IGNORE INTO docs (coll, id, data) VALUES (?, ?, ?)").bind(coll, d.id, JSON.stringify(d));
   await db.batch([...clubs.map((d) => put("clubs", d)), ...coaches.map((d) => put("coaches", d)), ...events.map((d) => put("events", d)),
     db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('seeded', ?)").bind(nowISO()), db.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('v', '1')")]);
@@ -210,6 +210,9 @@ async function sync(db, me, body) {
           const clash = Object.values(batchStudents).some((b) => b.id !== d.id && rk(b.rsfi) === mine) || (await all(db, "SELECT json_extract(data,'$.rsfi') AS r FROM docs WHERE coll='students' AND id!=?", d.id)).some((o) => rk(o.r) === mine);
           if (clash) throw new HttpError(`A skater with RSFI number ${str(d.rsfi, 40)} is already registered. If this is your child, their coach or another family member may have registered them with a different mobile number: ask your coach, or call the CGRSA office.`);
         }
+        // the RSFI number is optional for this championship, so also catch the same child (name + date of birth) under another mobile number
+        const elsewhere = (await all(db, "SELECT data FROM docs WHERE coll='students' AND id!=? AND json_extract(data,'$.dob')=?", d.id, d.dob)).map(parse).find((o) => nm(o.name) === nm(d.name));
+        if (elsewhere) throw new HttpError(`${elsewhere.name} (born ${d.dob.split("-").reverse().join("-")}) is already registered with a different mobile number. If this is your child, their coach or another family member may have registered them: ask your coach, or call the CGRSA office.`);
       }
     }
     batchStudents[d.id] = d; upsert("students", d, d.guardianId, d.coachId);
