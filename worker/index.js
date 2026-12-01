@@ -6,6 +6,8 @@ const COOKIE = "cgrsa_s";
 const SESSION_DAYS = 7, ADMIN_SESSION_HOURS = 12;
 const MAX_FILE = 1900 * 1024;
 const PAYMENTS_OPEN = false; // parents/coaches can pay online only when this is true (switch on with Razorpay)
+const ENTRY_FEE = 600, RELAY_FEE = 300; // keep in step with FEE / RELAY_FEE in the portal page
+const regFee = (r) => ENTRY_FEE + RELAY_FEE * (r.races || []).filter((x) => x === "i7" || x === "i8").length;
 const enc = new TextEncoder();
 
 /* ---------------- helpers ---------------- */
@@ -23,6 +25,8 @@ async function sha256hex(s) { return [...new Uint8Array(await crypto.subtle.dige
 function safeEq(a, b) { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
 const pwOk = (p) => typeof p === "string" && p.length >= 8 && p.length <= 128 && /\d/.test(p) && /[A-Za-z]/.test(p);
 const phoneOk = (p) => /^[6-9]\d{9}$/.test(p || "");
+// "+91 98xxx xxxxx", "098xxxxxxxx" and "98xxx-xxxxx" all mean the same 10-digit number; emails are left as they are
+const normId = (v) => { const t = String(v ?? "").trim().toLowerCase().slice(0, 120); if (t.includes("@")) return t; const d = t.replace(/\D/g, ""); return d.length === 12 && d.startsWith("91") ? d.slice(2) : d.length === 11 && d.startsWith("0") ? d.slice(1) : d || t; };
 const str = (v, max = 200) => String(v ?? "").trim().slice(0, max);
 
 async function hashPw(pw) {
@@ -77,12 +81,9 @@ async function seed(db) {
   const clubs = [["c1", "Trueno Sports Management", ""], ["c2", "Royalion Speed Skating Club", ""], ["c3", "Golden Roller Skating Club", "Raipur"],
     ["c4", "Raigarh Skating Club (Rolling Stones)", "Raigarh"], ["c5", "Bastar Roller Skating Club", "Bastar"], ["c6", "Sandbox's Innovation", ""]]
     .map(([id, name, district]) => ({ id, name, district, active: true }));
-  const coaches = [["Vishal Roy", "Bilaspur"], ["Shikhar Singh Thakur", ""], ["Tanmay Nair", "Bilaspur"], ["Vicky Roy", "Bilaspur"], ["Akshat Jain", "Raipur"],
-    ["Sumit Chaurasia", "Durg, Mahasamund"], ["Simant Avadia", "Raipur"], ["Indra Kumar Sahu", "Dhamtari"], ["Shresht Das", "Bhilai"], ["Kamran Ahmed", "Raipur"],
-    ["Divyani Asrani", "Raipur"], ["Anurag Bhandari", "Durg, Raipur, Mahasamund, Dhamtari, Rajnandgaon"]]
-    .map(([name, area], i) => ({ id: "k" + (i + 1), name, area, phone: "", email: "", active: true }));
+  const coaches = []; // coaches create their own accounts and CGRSA approves them (no pre-filled coach list)
   const events = [{ id: "e1", name: "Chhattisgarh State Roller Sports Ranking Championship 2027", date: "2027-01-08", end: "2027-01-10", time: "08:00", venue: "Pink Ground, Bilaspur",
-    cutoff: "2027-12-31", rule: "cgrsa", custom: 2, races: ["q1", "q2", "q3", "i1", "i2", "i3", "i4", "i6"],
+    cutoff: "2027-12-31", rule: "cgrsa", custom: 2, races: ["q1", "q2", "q3", "i1", "i2", "i3", "i4", "i6", "i7"],
     cats: ["Quad", "Inline", "Promotional – Toy Inline", "Promotional – Tenacity", "Artistic", "Skateboarding"], open: true, certs: false }];
   const put = (coll, d) => db.prepare("INSERT OR IGNORE INTO docs (coll, id, data) VALUES (?, ?, ?)").bind(coll, d.id, JSON.stringify(d));
   await db.batch([...clubs.map((d) => put("clubs", d)), ...coaches.map((d) => put("coaches", d)), ...events.map((d) => put("events", d)),
@@ -198,6 +199,18 @@ async function sync(db, me, body) {
       if (!canSee(d)) throw new HttpError(me.role === "coach" ? "Skaters you register must have you as their coach." : "You can only register your own children.", 403);
       if (me.role === "coach" && !newGuardians.has(d.guardianId) && !(await db.prepare("SELECT 1 FROM docs WHERE coll='users' AND json_extract(data,'$.guardianId')=?").bind(d.guardianId).first())) throw new HttpError("The parent’s account couldn’t be found.");
       if (!str(d.name) || !/^\d{4}-\d{2}-\d{2}$/.test(d.dob || "")) throw new HttpError("Skater name and date of birth are required.");
+      if (!ex) {
+        const nm = (x) => String(x || "").trim().toLowerCase().replace(/\s+/g, " ");
+        const twins = [...(await all(db, "SELECT data FROM docs WHERE coll='students' AND g=?", d.guardianId)).map(parse), ...Object.values(batchStudents).filter((b) => b.guardianId === d.guardianId)];
+        const same = twins.find((t) => t.id !== d.id && nm(t.name) === nm(d.name) && t.dob === d.dob);
+        if (same) throw new HttpError(`${same.name} (born ${d.dob.split("-").reverse().join("-")}) is already registered under this mobile number. Choose the skater from the list instead of adding them again.`);
+        // one skater per RSFI number, even if a coach or another family member used a different mobile number
+        const rk = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), mine = rk(d.rsfi);
+        if (mine) {
+          const clash = Object.values(batchStudents).some((b) => b.id !== d.id && rk(b.rsfi) === mine) || (await all(db, "SELECT json_extract(data,'$.rsfi') AS r FROM docs WHERE coll='students' AND id!=?", d.id)).some((o) => rk(o.r) === mine);
+          if (clash) throw new HttpError(`A skater with RSFI number ${str(d.rsfi, 40)} is already registered. If this is your child, their coach or another family member may have registered them with a different mobile number: ask your coach, or call the CGRSA office.`);
+        }
+      }
     }
     batchStudents[d.id] = d; upsert("students", d, d.guardianId, d.coachId);
     stmts.push(db.prepare("UPDATE docs SET g=?, k=? WHERE coll='regs' AND json_extract(data,'$.studentId')=?").bind(d.guardianId, d.coachId, d.id));
@@ -218,6 +231,20 @@ async function sync(db, me, body) {
     if (!ex || ex.utr !== d.utr) {
       const dup = await db.prepare("SELECT 1 FROM docs WHERE ((coll='payments' AND json_extract(data,'$.status')!='rejected') OR (coll='objections' AND json_extract(data,'$.fee')!='rejected')) AND json_extract(data,'$.utr')=? AND id!=? LIMIT 1").bind(d.utr, d.id).first();
       if (dup) throw new HttpError(`UTR ${d.utr} has already been submitted. If this is a mistake, contact the CGRSA office.`);
+    }
+    if (!isA) {
+      // every skater in the payment must still be due, and must move to "pending" with this payment in this same request
+      if (!Array.isArray(d.regIds) || !d.regIds.length || d.regIds.length > 300) throw new HttpError("Choose the skaters you are paying for.");
+      const inc = Object.fromEntries(puts("regs").map((r) => [r.id, r])); let exp = 0;
+      d.regIds = [...new Set(d.regIds.map(String))];
+      for (const id of d.regIds) {
+        const cur = (await getDoc(db, "regs", id)) || (inc[id] ? { ...inc[id], status: "unpaid" } : null), s = cur && (await student(cur.studentId));
+        if (!cur || !s || !canSee(s)) throw new HttpError("You can only pay for skaters you registered or coach.", 403);
+        if (!["unpaid", "rejected"].includes(cur.status)) throw new HttpError(`The fee for ${s.name} has already been ${cur.status === "pending" ? "submitted and is waiting for verification" : "paid"}. Open Pay fees again to see what is still due.`, 409);
+        if (inc[id]?.status !== "pending" || inc[id]?.paymentId !== d.id) throw new HttpError("Payment details are incomplete. Please try again.");
+        exp += regFee(cur);
+      }
+      d.expected = exp;
     }
     newPays[d.id] = d; upsert("payments", d, null, null, d.by);
   }
@@ -299,7 +326,7 @@ async function api(req, env, url) {
   }
 
   if (path === "login" && method === "POST") {
-    const id = str(body.id, 120).toLowerCase(), k = "login:" + id;
+    const id = normId(body.id), k = "login:" + id;
     if (!id || (await throttled(db, k))) return bad("Too many attempts. Please wait 15 minutes and try again.", 429);
     const list = await usersByLogin(db, id);
     let user = null;
@@ -338,7 +365,7 @@ async function api(req, env, url) {
 
   if (path === "signup" && method === "POST") {
     const k = "signup:" + ip; if (await throttled(db, k)) return bad("Too many attempts. Please wait 15 minutes and try again.", 429);
-    const role = body.role === "coach" ? "coach" : "guardian", name = str(body.name, 80).replace(/\s+/g, " "), phone = str(body.phone, 10), email = str(body.email, 120);
+    const role = body.role === "coach" ? "coach" : "guardian", name = str(body.name, 80).replace(/\s+/g, " "), phone = normId(body.phone), email = str(body.email, 120);
     if (name.split(" ").length < 2) return bad("Please enter your full name (first and last name).");
     if (!phoneOk(phone)) return bad("Enter a valid 10-digit mobile number.");
     if (email && !/^\S+@\S+\.\S+$/.test(email)) return bad("Enter a valid email address, or leave it empty.");
@@ -376,7 +403,7 @@ async function api(req, env, url) {
   }
 
   if (path === "reset" && method === "POST") {
-    const id = str(body.id, 120).toLowerCase(), k = "reset:" + id;
+    const id = normId(body.id), k = "reset:" + id;
     if (await throttled(db, k)) return bad("Too many attempts. Please wait 15 minutes and try again.", 429);
     let u = null, row = null;
     for (const x of await usersByLogin(db, id)) { const r = await db.prepare("SELECT * FROM resets WHERE uid=?").bind(x.id).first(); if (r) { u = x; row = r; break; } }

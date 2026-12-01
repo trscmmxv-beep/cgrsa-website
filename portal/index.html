@@ -114,7 +114,7 @@ td .muted,.muted{color:var(--muted);font-size:.82rem}
 .race small{display:block;color:var(--muted);font-size:.75rem}
 .race.on{border-color:var(--red);background:#fff5f5}
 .race.dis{opacity:.45;cursor:not-allowed}
-.rule{display:flex;justify-content:space-between;align-items:center;background:#f6f7fb;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:.87rem}
+.rule{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;background:#f6f7fb;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:.87rem}
 .rule b{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;font-size:1.2rem}
 .decl{display:flex;gap:12px;background:#f7f8fc;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:.88rem;cursor:pointer}
 .decl input{margin-top:3px;width:18px;height:18px;accent-color:var(--red);flex:none}
@@ -187,7 +187,8 @@ td .muted,.muted{color:var(--muted);font-size:.82rem}
 .thanks .kick{display:block;margin-top:16px;color:var(--green);font-weight:700;letter-spacing:1.5px;text-transform:uppercase;font-size:.78rem}
 .thanks h2{font-size:2.4rem;text-transform:uppercase;line-height:1.05;margin:6px 0 10px;color:var(--navy)}
 .thanks .ev{color:var(--muted)}.thanks .ev b{color:var(--text)}
-.thanks .kv{grid-template-columns:repeat(2,1fr)!important}.thanks .kv b{white-space:nowrap}
+.thanks .kv{grid-template-columns:repeat(2,minmax(0,1fr))!important}.thanks .kv b{white-space:nowrap}
+@media (max-width:520px){.thanks{padding:40px 16px 28px}.thanks h2{font-size:1.9rem}.thanks .kv b{white-space:normal;overflow-wrap:anywhere;word-break:normal}}
 .thanks .who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.thanks .who span{background:#eef0f8;border-radius:999px;padding:5px 12px;font-weight:600;font-size:.86rem}
 .rsheet{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:16px}
 .rs-top{display:flex;gap:14px;align-items:center;background:linear-gradient(120deg,var(--navy-2),var(--ink));color:#fff;padding:18px 22px;border-bottom:4px solid var(--gold)}
@@ -245,6 +246,21 @@ td .muted,.muted{color:var(--muted);font-size:.82rem}
 .card,.tbl-wrap,#view>div{min-width:0;max-width:100%}
 .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .kid>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){.rule b{font-size:1.05rem}.rule>span{flex:1 1 60%}}
+.phone-only{display:none}
+.m-list{display:grid;gap:12px}
+.m-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.m-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.m-top b{font-size:1.05rem}
+.m-sub{color:var(--muted);font-size:.85rem;margin-top:2px}
+.m-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.m-kv small{display:block;font-size:.68rem;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.m-kv span{font-weight:600;font-size:.92rem}
+.m-races{margin-top:10px}
+.m-races small{display:block;font-size:.68rem;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:4px}
+.m-foot{margin-top:10px;font-size:.84rem;color:var(--muted)}
+.m-foot a{color:var(--navy);font-weight:600}
+@media(max-width:700px){.desk-only{display:none}.phone-only{display:block}}
 </style>
 </head>
 <body>
@@ -259,7 +275,7 @@ const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACLz2ct
 const PAY_QR = "";
 /* Online fee payment: false = registrations only, fees show as "Fee pending" (switch to true when Razorpay is ready). */
 const PAY_OPEN = false;
-const FEE = 600, RELAY_FEE = 750, OBJ_FEE = 3000;
+const FEE = 600, RELAY_FEE = 300, OBJ_FEE = 3000;
 const regFee = (r) => FEE + RELAY_FEE * (r.races || []).filter((x) => RACE[x] && RACE[x].team).length;
 const DISTRICTS = "Balod|Baloda Bazar|Balrampur|Bastar|Bemetara|Bijapur|Bilaspur|Dantewada|Dhamtari|Durg|Gariaband|Gaurela-Pendra-Marwahi|Janjgir-Champa|Jashpur|Kabirdham|Kanker|Khairagarh-Chhuikhadan-Gandai|Kondagaon|Korba|Koriya|Mahasamund|Manendragarh-Chirmiri-Bharatpur|Mohla-Manpur-Ambagarh Chowki|Mungeli|Narayanpur|Raigarh|Raipur|Rajnandgaon|Sakti|Sarangarh-Bilaigarh|Sukma|Surajpur|Surguja".split("|");
 const CATS = ["Quad", "Inline", "Promotional – Toy Inline", "Promotional – Tenacity", "Artistic", "Skateboarding"];
@@ -308,16 +324,18 @@ function ageOn(dob, cutoff) { const d = new Date(dob), c = new Date(cutoff); let
 function ageGroup(age) { if (age < 6) return null; if (age < 8) return "06-08"; if (age < 10) return "08-10"; if (age < 12) return "10-12"; if (age < 15) return "12-15"; if (age < 18) return "15-18"; return "18+"; }
 function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 
-/* ---------- sample data ---------- */
+/* ---------- reference data ---------- */
 /* ================= DATA (server) =================
    The server sends only what this person may see and checks every change again. */
 let DB = { clubs: [], coaches: [], students: [], users: [], events: [], regs: [], payments: [], audit: [], fails: {}, results: {}, res: {}, objections: [] };
-let BASE = {}, VER = 0, SETUP = false;
+let BASE = {}, VER = 0, SETUP = false, SERVER = "", LAST_SAVE_ERR = "";
 const COLLS = ["clubs", "coaches", "students", "users", "events", "regs", "payments", "objections"], MAPS = ["results", "res"];
 function snapshot() {
+  SERVER = JSON.stringify({ ...DB, fails: {} });
   BASE = {}; COLLS.forEach((c) => { BASE[c] = {}; DB[c].forEach((d) => (BASE[c][d.id] = JSON.stringify(d))); });
   MAPS.forEach((c) => { BASE[c] = {}; Object.entries(DB[c]).forEach(([k, v]) => (BASE[c][k] = JSON.stringify(v))); }); BASE.auditN = DB.audit.length;
 }
+function restoreServer() { if (!SERVER) return; const id = ME && ME.id; DB = JSON.parse(SERVER); if (id) ME = DB.users.find((u) => u.id === id) || ME; }
 async function api(path, body) {
   let r, d = {};
   try {
@@ -349,9 +367,10 @@ async function uploadFiles(docs) {
     } else if (v && typeof v === "object") await walk(v); } };
   for (const d of docs) await walk(d);
 }
-function save() { SAVING = SAVING.then(doSave).catch(() => {}); return SAVING; }
-async function doSave() {
-  if (!ME) return;
+function save(quiet) { SAVING = SAVING.then(() => doSave(quiet)).catch(() => false); return SAVING; }
+async function doSave(quiet) {
+  LAST_SAVE_ERR = "";
+  if (!ME) return false;
   const changes = {}, docs = []; let n = 0;
   for (const c of COLLS) { const put = [], del = [], seen = new Set(), b = BASE[c] || {};
     for (const d of DB[c]) { seen.add(d.id); if (b[d.id] !== JSON.stringify(d)) put.push(d); }
@@ -362,13 +381,14 @@ async function doSave() {
     for (const k in b) if (!(k in DB[c])) del.push(k);
     if (put.length || del.length) { changes[c] = { put, del }; n += put.length + del.length; docs.push(...put); } }
   const audit = DB.audit.slice(0, Math.max(0, DB.audit.length - (BASE.auditN || 0))).reverse();
-  if (!n && !audit.length) return;
+  if (!n && !audit.length) return true;
   saving(true);
-  try { await uploadFiles(docs); } catch (e) { saving(false); toast(e.message); SAVING = Promise.resolve(); await pull(true); render(); return; }
+  try { await uploadFiles(docs); } catch (e) { saving(false); LAST_SAVE_ERR = e.message; toast(e.message); SAVING = Promise.resolve(); if (!(await pull(true))) restoreServer(); if (!quiet) render(); return false; }
   const r = await api("sync", { changes, audit });
   saving(false);
-  if (r.error) { toast(r.error); SAVING = Promise.resolve(); await pull(true); render(); return; }
+  if (r.error) { LAST_SAVE_ERR = r.error; toast(r.error); SAVING = Promise.resolve(); if (!(await pull(true))) restoreServer(); if (!quiet) render(); return false; }
   snapshot();
+  return true;
 }
 let ME = null, VIEW = "", AUTH = { step: "login" };
 
@@ -421,6 +441,7 @@ const STAT = { unpaid: ["c-unpaid", "Fee pending"], pending: ["c-pending", "Pend
 const chip = (s) => `<span class="chip ${STAT[s][0]}">${STAT[s][1]}</span>`;
 
 /* ================= LOGIN ================= */
+const normPhone = (v) => { const t = String(v || "").trim(); if (t.includes("@")) return t; const d = t.replace(/\D/g, ""); return d.length === 12 && d.startsWith("91") ? d.slice(2) : d.length === 11 && d.startsWith("0") ? d.slice(1) : d || t; };
 const pwOk = (p) => p.length >= 8 && /\d/.test(p) && /[A-Za-z]/.test(p);
 function renderLogin() {
   const a = AUTH, tabs = (on) => `<div class="tabs2" style="margin-bottom:18px"><button data-tab="login" class="${on === "login" ? "on" : ""}">Sign in</button><button data-tab="signup" class="${on === "signup" ? "on" : ""}">Create account</button></div>`;
@@ -499,7 +520,7 @@ function renderLogin() {
     <main class="login-main"><div class="login-card">${body}</div></main></div>`;
   $$("[data-tab]").forEach((b) => (b.onclick = () => { AUTH = { step: b.dataset.tab }; renderLogin(); }));
   const lf = $("#lf"); if (lf) {
-    lf.onsubmit = (e) => { e.preventDefault(); doLogin(lf.id.value.trim(), lf.pw.value); };
+    lf.onsubmit = (e) => { e.preventDefault(); doLogin(normPhone(lf.id.value), lf.pw.value); };
     $("#forgot").onclick = (e) => { e.preventDefault(); AUTH = { step: "forgot" }; renderLogin(); };
     $("#code").onclick = (e) => { e.preventDefault(); AUTH = { step: "code" }; renderLogin(); };
   }
@@ -520,7 +541,7 @@ function renderLogin() {
     e.preventDefault(); const keep = { step: "code", id: rf.id.value };
     if (!pwOk(rf.p1.value)) { AUTH = { ...keep, err: "Use at least 8 characters, with letters and a number." }; return renderLogin(); }
     if (rf.p1.value !== rf.p2.value) { AUTH = { ...keep, err: "The two passwords don’t match." }; return renderLogin(); }
-    const d = await api("reset", { id: rf.id.value.trim(), code: rf.code.value.trim(), p1: rf.p1.value });
+    const d = await api("reset", { id: normPhone(rf.id.value), code: rf.code.value.trim(), p1: rf.p1.value });
     if (d.error) { AUTH = { ...keep, err: d.error }; return renderLogin(); }
     AUTH = { step: "login", id: d.login, ok: "Password changed. Please sign in." }; renderLogin();
   };
@@ -529,7 +550,7 @@ function renderLogin() {
   const tc = $("#tocode"); if (tc) tc.onclick = () => { AUTH = { step: "code" }; renderLogin(); };
 }
 async function signUp(f) {
-  const role = f.role.value, name = f.name.value.trim(), phone = f.phone.value.trim(), email = f.email.value.trim(), keep = { step: "signup", role, name, phone, email };
+  const role = f.role.value, name = f.name.value.trim(), phone = normPhone(f.phone.value), email = f.email.value.trim(), keep = { step: "signup", role, name, phone, email };
   const fail = (m, extra = {}) => { AUTH = { ...keep, ...extra, err: m }; renderLogin(); };
   if (name.split(/\s+/).length < 2) return fail("Please enter your full name (first and last name).");
   if (!/^[6-9]\d{9}$/.test(phone)) return fail("Enter a valid 10-digit mobile number.");
@@ -565,7 +586,7 @@ const objWhat = (o) => `${RACE[o.race].name} · ${RACE[o.race].dist[o.ag] || ""}
 function readDoc(file, maxW = 1600) {
   return new Promise((res) => {
     if (file.type === "application/pdf") { if (file.size > 1.9 * 1024 * 1024) return res({ err: "PDF files can be at most 1.9 MB. Take a photo instead." }); const fr = new FileReader(); fr.onload = () => res({ name: file.name, pdf: true, src: fr.result }); fr.onerror = () => res(null); return fr.readAsDataURL(file); }
-    if (!/^image\/(jpeg|png)$/.test(file.type)) return res(null);
+    if (!/^image\//.test(file.type)) return res(null);
     const img = new Image(); img.onload = () => { const w = Math.min(maxW, img.naturalWidth), c = document.createElement("canvas"); c.width = w; c.height = Math.round(w * img.naturalHeight / img.naturalWidth); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res({ name: file.name, thumb: c.toDataURL("image/jpeg", 0.8) }); };
     img.onerror = () => res(null); img.src = URL.createObjectURL(file);
   });
@@ -698,13 +719,14 @@ function navFor() {
 }
 function render() {
   if (!ME) { if (SETUP && AUTH.step === "login") AUTH = { step: "setup" }; return renderLogin(); }
-  const roleLbl = { admin: "Administrator", coach: ME.role === "coach" && coach(ME.coachId).area ? "Coach · " + coach(ME.coachId).area : "Coach", guardian: "Parent / guardian" }[ME.role];
+  const roleLbl = { admin: "Administrator", coach: ME.role === "coach" && coach(ME.coachId)?.area ? "Coach · " + coach(ME.coachId).area : "Coach", guardian: "Parent / guardian" }[ME.role];
   $("#app").innerHTML = `<div class="shell">
     <aside class="side"><div class="brand"><img src="${LOGO}" alt="CGRSA logo"><div><b>CGRSA Portal</b><span>${esc(ME.role === "guardian" ? "Parent" : ME.role)}</span></div></div>
       <nav>${navFor().map(([k, t, n]) => `<a data-v="${k}" class="${VIEW === k ? "on" : ""}">${t}${n ? `<span class="n">${n}</span>` : ""}</a>`).join("")}</nav>
       <div class="who"><div><b>${esc(ME.name)}</b><br><span style="opacity:.7">${esc(roleLbl)}</span></div><button id="lo">Sign out</button></div></aside>
     <main class="main" id="view"></main></div>`;
   $$(".side nav a").forEach((a) => (a.onclick = () => go(a.dataset.v)));
+  const onTab = $(".side nav a.on"); if (onTab && onTab.parentElement.scrollWidth > onTab.parentElement.clientWidth) onTab.parentElement.scrollLeft = onTab.offsetLeft - (onTab.parentElement.clientWidth - onTab.offsetWidth) / 2;
   $("#lo").onclick = logout;
   ({ home: ME.role === "admin" ? vAdminHome : ME.role === "coach" ? vCoachHome : vGuardianHome, payments: vPayQueue, overview: vOverview, sheets: vSheets, me: vMe, objections: () => (ME.role === "admin" ? vObjAdmin() : vObj()), results: vResults, certs: () => (ME.role === "admin" ? vCertAdmin() : vCerts()), regs: vRegs, races: vRaces, events: vEvents, clubs: vClubs, coaches: vCoaches,
      accounts: vAccounts, audit: vAudit, students: vStudents, register: vRegister, pay: vPay })[VIEW]();
@@ -798,11 +820,11 @@ function regRows(list, opts = {}) {
     return `<tr>
       <td><b>${RN(r)}</b></td><td><b>${esc(s.name)}</b><div class="muted">${esc(s.rsfi)}</div></td>
       ${opts.event ? `<td class="muted">${esc(e.name)}</td>` : ""}
-      <td>${esc(s.gender)}</td><td>${ag}</td><td>${esc(r.cat)}</td>
+      <td>${esc(s.gender)}</td><td>${ag || "Under 6"}</td><td>${esc(r.cat)}</td>
       <td>${r.races.length ? r.races.map((x) => `<span class="tag">${esc(RACE[x].name)}</span>`).join("") : '<span class="muted">Events to be announced</span>'}</td>
       <td>${esc(clubName(s))}<div class="muted">${esc(coachName(s))}</div></td>
       ${opts.contact ? `<td>${esc(s.phone)}<div class="muted">${esc(s.city)}, ${esc(s.district)}</div></td>` : ""}
-      <td>${chip(r.status)}</td>${opts.edit ? `<td><button class="btn btn-g btn-s" data-ed="${r.id}">Edit</button></td>` : ""}</tr>`; }).join("");
+      <td>${chip(r.status)}</td>${opts.info ? `<td><button class="btn btn-g btn-s" data-info="${r.id}">Details</button></td>` : ""}${opts.edit ? `<td><button class="btn btn-g btn-s" data-ed="${r.id}">Edit</button></td>` : ""}</tr>`; }).join("");
 }
 function vRegs() {
   const F = vRegs.f || (vRegs.f = { e: "e1", c: "", k: "", a: "", g: "", t: "", q: "" });
@@ -990,7 +1012,7 @@ function printCerts(regs) {
   document.body.classList.add("print-certs");
   try { window.print(); } catch (x) {}
   setTimeout(() => document.body.classList.remove("print-certs"), 800);
-  toast(`In the real portal this downloads one PDF with ${regs.length} certificate${regs.length === 1 ? "" : "s"}, one per A4 page.`);
+  toast(`${regs.length} certificate${regs.length === 1 ? "" : "s"} ready, one per A4 page. In the print window choose “Save as PDF” to download.`);
 }
 function vCertAdmin() {
   const e = DB.events[0], hasNo = DB.regs.some((r) => r.eventId === e.id && r.raceNo), list = certRegs(e.id, DB.regs), hasRes = Object.keys(DB.results).length > 0;
@@ -1067,7 +1089,7 @@ function sampleTimes(key, round) {
       const ability = hs(id), form = hs(id + round.name); round.times[id] = Math.round(base * ageF * (0.92 + 0.10 * ability + 0.03 * form) * 1000); } });
 }
 function simulateAll(eid) {
-  for (const x of ev(eid).races) for (const a of AGES) for (const g of ["Boy", "Girl"]) {
+  for (const x of ev(eid).races.filter((y) => !RACE[y].team)) for (const a of AGES) for (const g of ["Boy", "Girl"]) {
     if (!groupEntries(eid, x, a, g).length) continue; const k = gkey(eid, x, a, g);
     if (!DB.res[k] || !DB.res[k].done) { startGroup(eid, x, a, g); const G = DB.res[k];
       while (true) { const cur = G.rounds[G.rounds.length - 1]; sampleTimes(k, cur); if (G.rounds.length < G.plan.length) advance(k); else { finalise(k); break; } } }
@@ -1081,7 +1103,8 @@ function vResults() {
     `${Object.values(DB.res).some((x) => x.done) ? `<button class="btn btn-g" id="allpdf">All final results PDF</button>` : ""}`);
   if (!numbered) { V().innerHTML = h + `<div class="card empty">Generate race numbers first (Dashboard → Generate race numbers).</div>`; return; }
   h += `<div class="card"><div class="sec-t">1 · Race</div>`;
-  for (const quad of [true, false]) h += `<p class="muted" style="margin:6px 0">${quad ? "Quad" : "Inline"}</p><div class="tabs2">${e.races.filter((x) => RACE[x].quad === quad).map((x) => `<button data-race="${x}" class="${st.race === x ? "on" : ""}">${esc(RACE[x].name)}</button>`).join("")}</div>`;
+  for (const quad of [true, false]) h += `<p class="muted" style="margin:6px 0">${quad ? "Quad" : "Inline"}</p><div class="tabs2">${e.races.filter((x) => RACE[x].quad === quad && !RACE[x].team).map((x) => `<button data-race="${x}" class="${st.race === x ? "on" : ""}">${esc(RACE[x].name)}</button>`).join("")}</div>`;
+  if (e.races.some((x) => RACE[x].team)) h += `<p class="muted" style="margin-top:8px;font-size:.84rem">Relay is a team race: its entries are on the Race sheets page; relay team results are recorded separately.</p>`;
   if (st.race) h += `<div class="sec-t" style="margin-top:18px">2 · Age group &amp; gender</div><div class="tabs2">${AGES.filter((a) => RACE[st.race].dist[a]).flatMap((a) => ["Boy", "Girl"].map((g) => { const n = cnt(st.race, a, g); return `<button data-ag="${a}|${g}" class="${st.ag === a && st.g === g ? "on" : ""}" ${n ? "" : "disabled style='opacity:.4'"}>${a} ${g === "Boy" ? "Boys" : "Girls"} <span style="opacity:.6">${n}</span>${done(st.race, a, g) ? " ✓" : ""}</button>`; })).join("")}</div>`;
   h += `</div>`;
   if (st.race && st.ag && st.g) {
@@ -1150,7 +1173,7 @@ function printResults(keys, printOnly) {
   document.body.classList.add("print-certs");
   try { window.print(); } catch (x) {}
   setTimeout(() => document.body.classList.remove("print-certs"), 800);
-  if (!printOnly) toast(`In the real portal this downloads a PDF with ${keys.length} result sheet${keys.length === 1 ? "" : "s"}, ready to send on WhatsApp.`);
+  if (!printOnly) toast(`${keys.length} result sheet${keys.length === 1 ? "" : "s"} ready. In the print window choose “Save as PDF”, then share the PDF on WhatsApp.`);
 }
 
 /* ================= RACE SHEETS ================= */
@@ -1180,7 +1203,7 @@ function vSheets() {
   $$("[data-race]").forEach((b) => (b.onclick = () => { st.race = b.dataset.race; st.ag = ""; st.g = ""; render(); }));
   $$("[data-ag]").forEach((b) => (b.onclick = () => { st.ag = b.dataset.ag; st.g = ""; render(); }));
   $$("[data-g]").forEach((b) => (b.onclick = () => { st.g = b.dataset.g; render(); }));
-  const pb = $("#pdf"); if (pb) pb.onclick = () => { document.body.classList.add("print-sheet"); try { window.print(); } catch (x) {} setTimeout(() => document.body.classList.remove("print-sheet"), 500); toast("In the real portal this downloads the race sheet as a PDF file."); };
+  const pb = $("#pdf"); if (pb) pb.onclick = () => { document.body.classList.add("print-sheet"); try { window.print(); } catch (x) {} setTimeout(() => document.body.classList.remove("print-sheet"), 500); toast("In the print window choose “Save as PDF” to download the race sheet."); };
 }
 function vRaces() {
   const eid = vRaces.e || "e1", e = ev(eid);
@@ -1198,7 +1221,7 @@ function vEvents() {
   const admin = ME.role === "admin";
   V().innerHTML = head(admin ? "Events" : "Championships", admin ? "Create championships and choose which races are offered." : "Championships open for registration.", admin ? `<button class="btn btn-p" id="ne">+ Create event</button>` : "") +
     `<div class="grid2" style="gap:16px">${DB.events.map((e) => `<div class="card"><div class="rowflex"><h3 style="margin:0">${esc(e.name)}</h3><span class="spacer"></span><span class="chip ${e.open ? "c-paid" : "c-off"}">${e.open ? "Registration open" : "Closed"}</span></div>
-      <p class="muted" style="margin:6px 0 12px">${evDates(e)} · ${esc(e.venue)}<br>Age as on ${fmtD(e.cutoff)} · Fee ${inr(FEE)} per skater (+${inr(RELAY_FEE)} per relay)</p>
+      <p class="muted" style="margin:6px 0 12px">${evDates(e)} · ${esc(e.venue)}<br>Age as on ${fmtD(e.cutoff)} · Fee ${inr(FEE)} per skater (+${inr(RELAY_FEE)} per skater for relay)</p>
       <p style="font-size:.86rem"><b>Rule:</b> ${e.rule === "cgrsa" ? "RSFI / CGRSA rule (by discipline and age group)" : `Custom: ${e.custom} race${e.custom > 1 ? "s" : ""} per skater`}</p>
       <p style="font-size:.86rem;margin-top:6px"><b>Disciplines:</b> ${e.cats.map(esc).join(", ")}</p>
       <p style="font-size:.86rem;margin-top:6px"><b>Races (${e.races.length}):</b> ${e.races.map((x) => `<span class="tag">${esc(RACE[x].name)}</span>`).join("")}</p>
@@ -1313,16 +1336,44 @@ function vCoachHome() {
   $$("[data-rg]").forEach((b) => (b.onclick = () => { vRegister.e = b.dataset.rg; go("register"); }));
   $$("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
 }
+function mCard(r, opts = {}) {
+  const s = stu(r.studentId), e = ev(r.eventId), ag = ageGroup(ageOn(s.dob, e.cutoff));
+  const par = DB.users.find((u) => u.role === "guardian" && u.guardianId === s.guardianId);
+  return `<div class="m-card">
+    <div class="m-top"><div><b>${esc(opts.title || s.name)}</b><div class="m-sub">${opts.sub || `RSFI ${esc(s.rsfi || "—")} · ${esc(s.gender)}`}</div></div>${chip(r.status)}</div>
+    <div class="m-kv"><div><small>Race no.</small><span>${RN(r)}</span></div><div><small>Age group</small><span>${ag || "—"}</span></div><div><small>Category</small><span>${esc(r.cat)}</span></div></div>
+    <div class="m-races"><small>Races</small>${r.races.length ? r.races.map((x) => `<span class="tag">${esc(RACE[x].name)}</span>`).join("") : '<span class="muted">Events to be announced</span>'}</div>
+    ${opts.parent ? `<div class="m-foot">Parent: ${esc(par?.name || "—")} · <a href="tel:+91${esc(s.phone)}">${esc(s.phone)}</a></div><button class="btn btn-g btn-s" data-info="${r.id}" style="margin-top:10px;width:100%">Full details</button>` : ""}</div>`;
+}
+function regInfo(id) {
+  const r = reg(id), s = stu(r.studentId), e = ev(r.eventId), ag = ageGroup(ageOn(s.dob, e.cutoff)) || "Under 6";
+  const par = DB.users.find((u) => u.role === "guardian" && u.guardianId === s.guardianId), pay = DB.payments.find((p) => p.id === r.paymentId);
+  const m = modal(`<h2>${esc(s.name)}</h2><p class="muted">${esc(e.name)} · ${evDates(e)}</p>
+    <dl class="review" style="margin-top:14px"><dt>Race number</dt><dd><b>${RN(r)}</b>${r.raceNo ? "" : ' <span class="muted">(given by CGRSA after the fee is paid)</span>'}</dd>
+      <dt>Entry fee</dt><dd>${chip(r.status)} <b style="margin-left:6px">${inr(regFee(r))}</b>${pay ? `<div class="muted">UTR ${esc(pay.utr)} · ${fmtDT(pay.date)}</div>` : ""}</dd>
+      <dt>Gender · age group</dt><dd>${esc(s.gender)} · ${esc(ag)}</dd><dt>Date of birth</dt><dd>${fmtD(s.dob)}</dd><dt>RSFI number</dt><dd>${esc(s.rsfi)}</dd>
+      <dt>Category</dt><dd>${esc(r.cat)}</dd>
+      <dt>Races</dt><dd>${r.races.map((x) => `<span class="tag">${esc(RACE[x].name)} · ${esc(RACE[x].dist[ag] || "")}</span>`).join("") || '<span class="muted">Events to be announced</span>'}</dd>
+      <dt>Parent</dt><dd>${esc(par?.name || "—")} · <a href="tel:+91${esc(s.phone)}">${esc(s.phone)}</a></dd>
+      <dt>School</dt><dd>${esc(s.school)}</dd><dt>Place</dt><dd>${esc(s.city)}, ${esc(s.district)}</dd>
+      <dt>Club</dt><dd>${esc(clubName(s))}</dd><dt>Coach</dt><dd>${esc(coachName(s))}</dd>
+      <dt>Registered</dt><dd>${fmtDT(r.created)}${r.by === ME.id ? " · by you" : par && r.by === par.id ? " · by the parent" : ""}</dd></dl>
+    <p class="muted" style="margin-top:12px;font-size:.82rem">To correct a detail, contact the CGRSA office.</p>
+    <div class="foot"><button class="btn btn-g" data-c>Close</button></div>`, "sm");
+  $("[data-c]", m).onclick = closeModal;
+}
 function vStudents() {
   const q = (vStudents.q || "").toLowerCase();
   const regs = myRegs().filter((r) => !q || stu(r.studentId).name.toLowerCase().includes(q) || String(r.raceNo) === q.trim()).sort(byNo);
   const noReg = myStudents().filter((s) => !DB.regs.some((r) => r.studentId === s.id) && (!q || s.name.toLowerCase().includes(q)));
   V().innerHTML = head("My skaters", "Only skaters who chose you as their coach are shown.", `<button class="btn btn-p" id="add">+ Register a skater</button>`) +
     `<div class="filters"><input id="sq" placeholder="Search name or race number" value="${esc(vStudents.q || "")}"></div>
-    <div class="tbl-wrap"><table><tr><th>Race no.</th><th>Skater</th><th>Event</th><th>Gender</th><th>Age group</th><th>Category</th><th>Races</th><th>Club / coach</th><th>Payment</th></tr>
-    ${regs.length ? regRows(regs, { event: true }) : ""}${noReg.map((s) => `<tr><td>—</td><td><b>${esc(s.name)}</b><div class="muted">${esc(s.rsfi)}</div></td><td colspan="7" class="muted">Not registered for an event yet</td></tr>`).join("")}
-    ${!regs.length && !noReg.length ? `<tr><td colspan="9" class="empty">No skaters found.</td></tr>` : ""}</table></div>`;
+    <div class="m-list phone-only">${regs.map((r) => mCard(r, { parent: true })).join("")}${noReg.map((s) => `<div class="m-card"><b>${esc(s.name)}</b><div class="m-sub">Not registered for an event yet</div></div>`).join("")}${!regs.length && !noReg.length ? '<div class="card empty">No skaters found.</div>' : ""}</div>
+    <div class="tbl-wrap desk-only"><table><tr><th>Race no.</th><th>Skater</th><th>Event</th><th>Gender</th><th>Age group</th><th>Category</th><th>Races</th><th>Club / coach</th><th>Payment</th><th></th></tr>
+    ${regs.length ? regRows(regs, { event: true, info: true }) : ""}${noReg.map((s) => `<tr><td>—</td><td><b>${esc(s.name)}</b><div class="muted">${esc(s.rsfi)}</div></td><td colspan="8" class="muted">Not registered for an event yet</td></tr>`).join("")}
+    ${!regs.length && !noReg.length ? `<tr><td colspan="10" class="empty">No skaters found.</td></tr>` : ""}</table></div>`;
   $("#sq").oninput = (e) => { vStudents.q = e.target.value; const p = e.target.selectionStart; render(); const n = $("#sq"); n.focus(); n.setSelectionRange(p, p); };
+  $$("[data-info]").forEach((b) => (b.onclick = () => regInfo(b.dataset.info)));
   $("#add").onclick = () => go("register");
 }
 
@@ -1334,7 +1385,8 @@ function vGuardianHome() {
     `<div style="display:grid;gap:16px">${kids.map((s) => { const rs = DB.regs.filter((r) => r.studentId === s.id);
       return `<div class="card"><div class="kid"><div class="avatar">${esc(s.name.split(" ").map((w) => w[0]).join("").slice(0, 2))}</div>
         <div><h3 style="margin:0">${esc(s.name)}</h3><p class="muted">RSFI ${esc(s.rsfi)} · ${esc(s.gender)} · born ${fmtD(s.dob)} · ${esc(clubName(s))} · Coach: ${esc(coachName(s))}</p></div></div>
-        ${rs.length ? `<div class="tbl-wrap" style="margin-top:14px"><table><tr><th>Championship</th><th>Race no.</th><th>Category</th><th>Races</th><th>Payment</th></tr>
+        ${rs.length ? `<div class="m-list phone-only" style="margin-top:14px">${rs.map((r) => mCard(r, { title: ev(r.eventId).name, sub: evDates(ev(r.eventId)) })).join("")}</div>` : ""}
+        ${rs.length ? `<div class="tbl-wrap desk-only" style="margin-top:14px"><table><tr><th>Championship</th><th>Race no.</th><th>Category</th><th>Races</th><th>Payment</th></tr>
           ${rs.map((r) => `<tr><td>${esc(ev(r.eventId).name)}<div class="muted">${evDates(ev(r.eventId))}</div></td><td><b>${RN(r)}</b></td><td>${esc(r.cat)}</td><td>${r.races.map((x) => `<span class="tag">${esc(RACE[x].name)}</span>`).join("") || '<span class="muted">To be announced</span>'}</td>
           <td>${chip(r.status)}${r.status === "rejected" ? `<div class="muted" style="margin-top:4px">${esc(DB.payments.filter((p) => p.regIds.includes(r.id) && p.status === "rejected").slice(-1)[0]?.reason || "")}</div>` : ""}</td></tr>`).join("")}</table></div>` : '<p class="muted" style="margin-top:12px">Not registered for any championship yet.</p>'}</div>`; }).join("")}</div>`;
   $("#reg").onclick = () => go("register");
@@ -1396,12 +1448,12 @@ function regForm({ eventId, into, manual }) {
           <div class="races">${pool.map((x) => { const on = state.races.includes(x), dis = !on && chosen >= max;
             return `<label class="race ${on ? "on" : ""} ${dis ? "dis" : ""}"><input type="checkbox" value="${x}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}><span>${esc(RACE[x].name)} · ${esc(RACE[x].dist[ag])}<small>${esc(RACE[x].group)}</small></span></label>`; }).join("")}</div>
           ${extra.length ? `<p class="muted" style="margin:14px 0 8px">Not counted in the limit:</p><div class="races">${extra.map((x) => { const on = state.races.includes(x); return `<label class="race ${on ? "on" : ""}"><input type="checkbox" value="${x}" ${on ? "checked" : ""}><span>${esc(RACE[x].name)} · ${esc(RACE[x].dist[ag])}<small>${esc(RACE[x].group)}${RACE[x].team ? ` · <b style="color:var(--red)">+${inr(RELAY_FEE)} relay fee</b>` : ""}</small></span></label>`; }).join("")}</div>` : ""}
-          ${state.races.some((x) => RACE[x].team) ? `<div class="alert alert-b" style="margin-top:12px">Relay selected: entry fee for this skater is ${inr(FEE)} + ${inr(RELAY_FEE)} relay fee = <b>${inr(FEE + RELAY_FEE * state.races.filter((x) => RACE[x].team).length)}</b>.</div>` : ""}` : ""}
+          ${state.races.some((x) => RACE[x].team) ? `<div class="alert alert-b" style="margin-top:12px">Relay selected: entry fee for this skater is ${inr(FEE)} + ${inr(RELAY_FEE)} relay fee = <b>${inr(FEE + RELAY_FEE * state.races.filter((x) => RACE[x].team).length)}</b>. Relays are run separately for boys and girls in each age group; CGRSA forms the teams.</div>` : ""}` : ""}
         <div class="foot"><button class="btn btn-g" data-back>Back</button><button class="btn btn-n" data-next ${dup ? "disabled" : ""}>Continue</button></div>`;
     }
     if (state.step === 3) {
       h = `${steps}<div class="sec-t">3 · Documents &amp; declaration</div>
-        ${f("file", "Aadhaar card copy", `<div class="upload" style="margin-top:6px"><b>${state.file ? "✓ " + esc(state.file) : "Upload a masked Aadhaar"}</b><br>JPG, PNG or PDF, up to 2 MB. Masked Aadhaar (only the last 4 digits visible) is accepted and recommended.<br><input type="file" name="file" accept=".jpg,.jpeg,.png,.pdf" style="margin-top:10px;border:0;padding:0"></div>`, "· visible to the CGRSA office only")}
+        ${f("file", "Aadhaar card copy", `<div class="upload" style="margin-top:6px"><b>${state.file ? "✓ " + esc(state.file) : "Upload a masked Aadhaar"}</b><br>A clear photo or a PDF (PDF up to 1.9 MB). Masked Aadhaar (only the last 4 digits visible) is accepted and recommended.<br><input type="file" name="file" accept="image/*,application/pdf" style="margin-top:10px;border:0;padding:0"></div>`, "· visible to the CGRSA office only")}
         <div class="sec-t" style="margin-top:6px">Declaration</div>
         <label class="decl" data-n="decl"><input type="checkbox" name="decl" ${state.decl ? "checked" : ""}><span>${esc(DECL)}</span></label>
         <p class="err-t" id="decl-err" style="color:var(--red);font-size:.8rem;margin-top:6px;display:none">Please accept the declaration to continue.</p>
@@ -1482,7 +1534,8 @@ function regForm({ eventId, into, manual }) {
     }
     if (state.step === 4) {
       host.querySelector("[data-back]").onclick = () => { state.step = 3; draw(); };
-      host.querySelector("[data-done]").onclick = () => {
+      host.querySelector("[data-done]").onclick = async (clk) => {
+        const btn = clk.currentTarget; if (btn.disabled) return; btn.disabled = true; btn.textContent = "Saving…";
         const e = ev(state.eventId); let s = state.sid ? stu(state.sid) : null; let created = "";
         if (!s) {
           let g = DB.users.find((u) => u.role === "guardian" && u.login === state.s.phone);
@@ -1493,7 +1546,13 @@ function regForm({ eventId, into, manual }) {
         s.cat = state.cat;
         const cash = host.querySelector("[name=cash]")?.checked;
         const r = { id: uid("r"), eventId: e.id, studentId: s.id, races: state.races, raceNo: null, status: cash ? "offline" : "unpaid", paymentId: "", by: ME.id, cat: state.cat, created: now() };
-        DB.regs.push(r); log(`Registered ${s.name} for ${e.name} ${cash ? " · paid offline" : ""}`); save();
+        DB.regs.push(r); log(`Registered ${s.name} for ${e.name} ${cash ? " · paid offline" : ""}`);
+        if (!(await save(true))) {
+          btn.disabled = false; btn.textContent = "Confirm registration";
+          let fe = host.querySelector(".save-err"); if (!fe) { fe = document.createElement("div"); fe.className = "alert alert-r save-err"; fe.style.marginTop = "14px"; btn.closest(".foot").before(fe); }
+          fe.innerHTML = `<b>Not saved.</b> ${esc(LAST_SAVE_ERR || "Please check your internet connection.")}${/internet|went wrong|try again/i.test(LAST_SAVE_ERR || "internet") ? " Then tap “Confirm registration” again." : ""}`;
+          return;
+        }
         if (manual) { closeModal(); toast("Registered."); return render(); }
         if (!PAY_OPEN) {
           host.innerHTML = `<div class="reg-done"><div class="avatar" style="margin:0 auto 14px;background:var(--green)">✓</div>
@@ -1557,7 +1616,7 @@ function shotBox(st) {
 }
 const readNote = () => "";
 function thanksCard(p, kind) {
-  const e = DB.events[0], names = kind === "objection" ? [] : p.regIds.map((id) => stu(reg(id).studentId).name);
+  const e = DB.events[0], names = kind === "objection" ? [] : p.regIds.map(reg).filter(Boolean).map((r) => stu(r.studentId)?.name).filter(Boolean);
   return `<div class="thanks"><div class="band"></div><img src="${LOGO}" alt="CGRSA logo">
     <span class="kick">${kind === "objection" ? "Objection received" : "Payment received"}</span>
     <h2>${kind === "objection" ? "Thank you. Your objection has been submitted" : "Thank you for registering!"}</h2>
@@ -1583,7 +1642,7 @@ function payBanner() {
 function vPaySoon() {
   const due = myRegs().filter((r) => r.status === "unpaid" || r.status === "rejected");
   const total = due.reduce((a, r) => a + regFee(r), 0), e = DB.events.find((x) => x.open) || DB.events[0];
-  V().innerHTML = head("Pay fees", `Entry fee ${inr(FEE)} per skater per championship (+${inr(RELAY_FEE)} per relay).`) + `
+  V().innerHTML = head("Pay fees", `Entry fee ${inr(FEE)} per skater per championship (+${inr(RELAY_FEE)} per skater for relay).`) + `
     <div class="card soon-pay"><div class="soon-ic">₹</div><div>
       <span class="chip c-pending">Opening soon</span>
       <h2>Online fee payment opens soon</h2>
@@ -1599,13 +1658,14 @@ function vPaySoon() {
 function vPay() {
   if (vPay.thanks && !DB.payments.some((x) => x.id === vPay.thanks)) vPay.thanks = null;
   if (!PAY_OPEN && !vPay.thanks) return vPaySoon();
+  if (vPay.err && VIEW !== "pay") vPay.err = "";
   if (vPay.thanks) { const p = DB.payments.find((x) => x.id === vPay.thanks); V().innerHTML = thanksCard(p, "pay"); $$("[data-th]").forEach((b) => (b.onclick = () => { vPay.thanks = null; b.dataset.th === "home" ? go("home") : render(); })); return; }
   vPay.form = vPay.form || {};
   const due = myRegs().filter((r) => r.status === "unpaid" || r.status === "rejected");
   vPay.sel = (vPay.sel || due.map((r) => r.id)).filter((id) => due.some((r) => r.id === id));
   const sel = vPay.sel, total = sel.reduce((a, id) => a + regFee(reg(id)), 0);
-  const mine = DB.payments.filter((p) => p.by === ME.id || (ME.role === "guardian" && p.regIds.some((id) => canSeeStudent(stu(reg(id).studentId))))).sort((a, b) => b.date.localeCompare(a.date));
-  V().innerHTML = head("Pay fees", `Entry fee ${inr(FEE)} per skater per championship (+${inr(RELAY_FEE)} per relay).${ME.role === "coach" ? " Pay for several skaters in one transfer." : ""}`) +
+  const mine = DB.payments.filter((p) => p.by === ME.id || (ME.role === "guardian" && p.regIds.some((id) => reg(id) && canSeeStudent(stu(reg(id).studentId))))).sort((a, b) => b.date.localeCompare(a.date));
+  V().innerHTML = head("Pay fees", `Entry fee ${inr(FEE)} per skater per championship (+${inr(RELAY_FEE)} per skater for relay).${ME.role === "coach" ? " Pay for several skaters in one transfer." : ""}`) +
     (due.length ? `<div class="pay">
       <div class="qr">${dummyQR()}<p class="muted" style="margin-top:12px;font-size:.82rem">${PAY_QR ? "Scan with any UPI app." : ""}</p></div>
       <div class="card">
@@ -1616,6 +1676,7 @@ function vPay() {
         <ol style="padding-left:20px;font-size:.9rem;color:var(--muted);display:grid;gap:4px"><li>Open any UPI app and scan the QR.</li><li>Pay exactly <b style="color:var(--text)">${inr(total)}</b> in one transfer.</li><li>Note the 12-digit UTR / reference number from the app.</li></ol>
         <h3 style="margin-top:18px">3 · Upload the payment screenshot</h3>
         <form id="pf">
+          ${vPay.err ? `<div class="alert alert-r"><b>Not submitted.</b> ${esc(vPay.err)}</div>` : ""}
           <label class="f" data-n="rc">Payment screenshot <small>· required: the success screen from your UPI app</small>${shotBox(vPay)}<span class="err-t"></span></label>
           ${readNote(vPay)}
           <div class="grid2">
@@ -1628,7 +1689,7 @@ function vPay() {
       </div></div>` : `<div class="card empty">No fees due. 🎉</div>`) +
     `<h3 class="cond" style="font-size:1.4rem;text-transform:uppercase;margin:30px 0 12px">Payment history</h3>
      <div class="tbl-wrap"><table><tr><th>Submitted</th><th>Skaters</th><th>Amount</th><th>UTR</th><th>Status</th></tr>
-     ${mine.map((p) => `<tr><td>${fmtDT(p.date)}</td><td>${p.regIds.map((id) => { const r = reg(id); return canSeeStudent(stu(r.studentId)) ? esc(stu(r.studentId).name) : ""; }).filter(Boolean).join("<br>")}</td><td>${inr(p.amount)}</td><td>${esc(p.utr)}</td>
+     ${mine.map((p) => `<tr><td>${fmtDT(p.date)}</td><td>${p.regIds.map((id) => { const r = reg(id); return r && canSeeStudent(stu(r.studentId)) ? esc(stu(r.studentId).name) : ""; }).filter(Boolean).join("<br>")}${p.by !== ME.id ? `<div class="muted">${p.regIds.length > 1 ? `Group payment by ${esc(p.payerName)} · ${p.regIds.length} skaters` : `Paid by ${esc(p.payerName)}`}</div>` : ""}</td><td>${inr(p.amount)}</td><td>${esc(p.utr)}</td>
        <td><span class="chip ${p.status === "approved" ? "c-paid" : p.status === "rejected" ? "c-rejected" : "c-pending"}">${p.status === "approved" ? "Verified" : p.status === "rejected" ? "Rejected" : "Pending verification"}</span>${p.reason && p.status === "rejected" ? `<div class="muted" style="margin-top:4px">${esc(p.reason)}</div>` : ""}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">No payments yet.</td></tr>`}</table></div>`;
   $$(".check input", V()).forEach((c) => (c.onchange = () => { vPay.sel = $$(".check input:checked", V()).map((x) => x.value); render(); }));
   const pf = $("#pf"); if (!pf) return;
@@ -1648,10 +1709,15 @@ function vPay() {
     if (!dt) ok = err("dt", "Enter when you paid.");
     else if (new Date(dt) > new Date()) ok = err("dt", "Payment time can’t be in the future.");
     if (!ok) return;
-    const go2 = () => {
+    const go2 = async () => {
+      if (vPay.busy) return; vPay.busy = true; closeModal();
+      const sb = pf.querySelector("button.btn-p"); if (sb) { sb.disabled = true; sb.textContent = "Submitting…"; }
       const p = { id: uid("p"), by: ME.id, payerName: nm, regIds: sel.slice(), expected: total, amount: amt, utr, date: dt, receipt: vPay.shot.name, thumb: vPay.shot.thumb, status: "pending", created: now() };
       DB.payments.push(p); sel.forEach((id) => { const r = reg(id); r.status = "pending"; r.paymentId = p.id; });
-      log(`${ME.name} submitted payment ${inr(amt)} (UTR ${utr}) for ${sel.map((id) => stu(reg(id).studentId).name).join(", ")}`); save(); vPay.sel = null; vPay.shot = null; vPay.shotErr = ""; vPay.read = false; vPay.form = {}; vPay.thanks = p.id; closeModal();
+      log(`${ME.name} submitted payment ${inr(amt)} (UTR ${utr}) for ${sel.map((id) => stu(reg(id).studentId).name).join(", ")}`);
+      const saved = await save(true); vPay.busy = false;
+      if (!saved) { vPay.err = LAST_SAVE_ERR || "Please check your internet connection."; render(); window.scrollTo(0, 0); return; }
+      vPay.sel = null; vPay.shot = null; vPay.shotErr = ""; vPay.read = false; vPay.form = {}; vPay.err = ""; vPay.thanks = p.id;
       render(); window.scrollTo(0, 0);
     };
     if (amt !== total) {
