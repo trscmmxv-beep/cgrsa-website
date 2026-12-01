@@ -140,7 +140,7 @@ async function state(db, me) {
     D.users = (await coll("users")).map((u) => ({ ...u, pass: creds.has(u.id) }));
     D.audit = (await all(db, "SELECT data FROM docs WHERE coll='audit' ORDER BY json_extract(data,'$.t') DESC LIMIT 3000")).map(parse);
   } else {
-    D.coaches = coaches.map(({ id, name, area, active }) => ({ id, name, area, active }));
+    D.coaches = coaches.map(({ id, name, area, clubId, active }) => ({ id, name, area, clubId, active }));
     const [col, val] = me.role === "coach" ? ["k", me.coachId || "-"] : ["g", me.guardianId || "-"];
     D.students = (await all(db, `SELECT data FROM docs WHERE coll='students' AND ${col}=?`, val)).map(parse);
     D.regs = (await all(db, `SELECT data FROM docs WHERE coll='regs' AND ${col}=?`, val)).map(parse);
