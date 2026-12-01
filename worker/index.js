@@ -5,6 +5,7 @@ const SETUP_HASH = "95668b1b2318877359f15f479e18c0bf53474ea2a71f7308082bc1767941
 const COOKIE = "cgrsa_s";
 const SESSION_DAYS = 7, ADMIN_SESSION_HOURS = 12;
 const MAX_FILE = 1900 * 1024;
+const PAYMENTS_OPEN = false; // parents/coaches can pay online only when this is true (switch on with Razorpay)
 const enc = new TextEncoder();
 
 /* ---------------- helpers ---------------- */
@@ -209,6 +210,7 @@ async function sync(db, me, body) {
     const ex = await getDoc(db, "payments", d.id);
     if (!isA) {
       if (ex) { if (same(ex, d)) continue; throw new HttpError("A submitted payment can’t be changed. Contact the CGRSA office.", 403); }
+      if (!PAYMENTS_OPEN) throw new HttpError("Online fee payment is not open yet. Your registration is saved; you can pay here once payment opens.", 403);
       if (!/^\d{12}$/.test(d.utr || "")) throw new HttpError("Enter the 12-digit UTR.");
       Object.assign(d, { by: me.id, status: "pending" }); delete d.verifiedBy; delete d.verifiedAt; delete d.reason;
       d.amount = Math.max(0, Math.round(+d.amount || 0)); d.payerName = str(d.payerName, 80);
