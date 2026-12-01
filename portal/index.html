@@ -279,17 +279,17 @@ const FEE = 600, RELAY_FEE = 300, OBJ_FEE = 3000;
 const regFee = (r) => FEE + RELAY_FEE * (r.races || []).filter((x) => RACE[x] && RACE[x].team).length;
 const DISTRICTS = "Balod|Baloda Bazar|Balrampur|Bastar|Bemetara|Bijapur|Bilaspur|Dantewada|Dhamtari|Durg|Gariaband|Gaurela-Pendra-Marwahi|Janjgir-Champa|Jashpur|Kabirdham|Kanker|Khairagarh-Chhuikhadan-Gandai|Kondagaon|Korba|Koriya|Mahasamund|Manendragarh-Chirmiri-Bharatpur|Mohla-Manpur-Ambagarh Chowki|Mungeli|Narayanpur|Raigarh|Raipur|Rajnandgaon|Sakti|Sarangarh-Bilaigarh|Sukma|Surajpur|Surguja".split("|");
 const CATS = ["Quad", "Inline", "Promotional – Toy Inline", "Promotional – Tenacity", "Artistic", "Skateboarding"];
-const isSpeed = (c) => c === "Quad" || c === "Inline";
-const AGES = ["06-08", "08-10", "10-12", "12-15", "15-18", "18+"];
+const isSpeed = (c) => c === "Quad" || c === "Inline" || c === "Promotional – Toy Inline";
+const AGES = ["Under 6", "06-08", "08-10", "10-12", "12-15", "15-18", "18+"];
 // RSFI speed skating distances & age groups (w.e.f. 1 Jan 2025, Reference 11 RR annexure A). "—" = not offered.
 const RACES = [
-  ["q1", "Rink I", "Quad Track", { "06-08": "1 lap + D", "08-10": "1 lap + D", "10-12": "1 lap + D" }],
-  ["q2", "Rink II", "Quad Track", { "06-08": "2 laps + D", "08-10": "500 m + D", "10-12": "500 m + D", "12-15": "500 m + D", "15-18": "500 m + D", "18+": "500 m + D" }],
+  ["q1", "Rink I", "Quad Track", { "Under 6": "1 lap", "06-08": "1 lap + D", "08-10": "1 lap + D", "10-12": "1 lap + D" }],
+  ["q2", "Rink II", "Quad Track", { "Under 6": "2 laps", "06-08": "2 laps + D", "08-10": "500 m + D", "10-12": "500 m + D", "12-15": "500 m + D", "15-18": "500 m + D", "18+": "500 m + D" }],
   ["q3", "Rink III", "Quad Track", { "06-08": "3 laps", "08-10": "4 laps", "10-12": "1000 m", "12-15": "1000 m", "15-18": "1000 m", "18+": "1000 m" }],
   ["q4", "Road I", "Quad Road", { "08-10": "1 lap", "10-12": "1 lap", "12-15": "1 lap", "15-18": "1 lap", "18+": "1 lap" }],
   ["q5", "Road II", "Quad Road", { "12-15": "1500 m", "15-18": "3000 m", "18+": "3000 m" }],
-  ["i1", "Rink IV", "Inline Track", { "06-08": "1 lap + D", "08-10": "1 lap + D", "10-12": "1 lap + D" }],
-  ["i2", "Rink V", "Inline Track", { "06-08": "2 laps + D", "08-10": "500 m + D", "10-12": "500 m + D", "12-15": "500 m + D", "15-18": "500 m + D", "18+": "500 m + D" }],
+  ["i1", "Rink IV", "Inline Track", { "Under 6": "1 lap", "06-08": "1 lap + D", "08-10": "1 lap + D", "10-12": "1 lap + D" }],
+  ["i2", "Rink V", "Inline Track", { "Under 6": "2 laps", "06-08": "2 laps + D", "08-10": "500 m + D", "10-12": "500 m + D", "12-15": "500 m + D", "15-18": "500 m + D", "18+": "500 m + D" }],
   ["i3", "Rink VI", "Inline Track", { "06-08": "3 laps", "08-10": "1000 m", "10-12": "1000 m", "12-15": "1000 m", "15-18": "1000 m", "18+": "1000 m" }],
   ["i4", "Rink VII (Duel TT)", "Inline Track", { "12-15": "200 m", "15-18": "200 m", "18+": "200 m" }],
   ["i5", "Points (Track)", "Inline Track", { "12-15": "5000 m", "15-18": "5000 m", "18+": "5000 m" }],
@@ -301,11 +301,14 @@ const RACES = [
   ["i11", "Road V", "Inline Road", { "12-15": "3000 m" }],
   ["i12", "Points (Road)", "Inline Road", { "15-18": "10000 m", "18+": "10000 m" }],
   ["i13", "Elimination (Road)", "Inline Road", { "15-18": "15000 m", "18+": "15000 m" }],
-  ["i14", "Marathon", "Inline Road", { "15-18": "42 km", "18+": "42 km" }, "extra"]];
-const RACE = Object.fromEntries(RACES.map(r => [r[0], { id: r[0], name: r[1], group: r[2], quad: r[0][0] === "q", dist: r[3], team: r[4] === "team", extra: !!r[4] }]));
+  ["i14", "Marathon", "Inline Road", { "15-18": "42 km", "18+": "42 km" }, "extra"],
+  ["t1", "Toy Inline I", "Toy Inline Track", { "Under 6": "1 lap", "06-08": "1 lap", "08-10": "1 lap", "10-12": "1 lap", "12-15": "1 lap", "15-18": "1 lap", "18+": "1 lap" }],
+  ["t2", "Toy Inline II", "Toy Inline Track", { "Under 6": "2 laps", "06-08": "2 laps", "08-10": "2 laps", "10-12": "2 laps", "12-15": "2 laps", "15-18": "2 laps", "18+": "2 laps" }]];
+const RACE = Object.fromEntries(RACES.map(r => [r[0], { id: r[0], name: r[1], group: r[2], quad: r[0][0] === "q", disc: r[0][0] === "q" ? "Quad" : r[0][0] === "t" ? "Toy Inline" : "Inline", dist: r[3], team: r[4] === "team", extra: !!r[4] }]));
 // Max individual races per skater (Relay, Mixed Relay and Marathon are not counted)
-const LIMITS = { Quad: { "06-08": 2, "08-10": 3, "10-12": 3, "12-15": 3, "15-18": 3, "18+": 3 }, Inline: { "06-08": 2, "08-10": 3, "10-12": 3, "12-15": 3, "15-18": 4, "18+": 4 } };
-const racesFor = (cat, ag, list) => (list || RACES.map((r) => r[0])).filter((x) => RACE[x].quad === (cat === "Quad") && RACE[x].dist[ag]);
+const LIMITS = { "Promotional – Toy Inline": { "Under 6": 2, "06-08": 2, "08-10": 2, "10-12": 2, "12-15": 2, "15-18": 2, "18+": 2 }, Quad: { "Under 6": 2, "06-08": 2, "08-10": 3, "10-12": 3, "12-15": 3, "15-18": 3, "18+": 3 }, Inline: { "Under 6": 2, "06-08": 2, "08-10": 3, "10-12": 3, "12-15": 3, "15-18": 4, "18+": 4 } };
+const discOf = (cat) => (cat === "Quad" ? "Quad" : cat === "Inline" ? "Inline" : cat === "Promotional – Toy Inline" ? "Toy Inline" : "");
+const racesFor = (cat, ag, list) => (list || RACES.map((r) => r[0])).filter((x) => RACE[x].disc === discOf(cat) && RACE[x].dist[ag]);
 const RN = (r) => (r.raceNo ? r.raceNo : "—");
 const byNo = (a, b) => (a.raceNo || 1e9) - (b.raceNo || 1e9) || a.created.localeCompare(b.created);
 const DECL = "I hereby declare that the above details of my son/daughter/ward are true to the best of my knowledge. I agree not to hold the host, the Chhattisgarh Roller Skating Association (CGRSA), the organising committee or the coach responsible for any injury or accident to my child during the event or championship.";
@@ -321,7 +324,7 @@ const fmtDT = (s) => s ? new Date(s).toLocaleString("en-IN", { day: "2-digit", m
 const fmtD = (s) => s ? new Date(s + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
 const dobPass = (dob) => dob.slice(8, 10) + dob.slice(5, 7) + dob.slice(0, 4);
 function ageOn(dob, cutoff) { const d = new Date(dob), c = new Date(cutoff); let a = c.getFullYear() - d.getFullYear(); if (c.getMonth() < d.getMonth() || (c.getMonth() === d.getMonth() && c.getDate() < d.getDate())) a--; return a; }
-function ageGroup(age) { if (age < 6) return null; if (age < 8) return "06-08"; if (age < 10) return "08-10"; if (age < 12) return "10-12"; if (age < 15) return "12-15"; if (age < 18) return "15-18"; return "18+"; }
+function ageGroup(age) { if (age < 6) return "Under 6"; if (age < 8) return "06-08"; if (age < 10) return "08-10"; if (age < 12) return "10-12"; if (age < 15) return "12-15"; if (age < 18) return "15-18"; return "18+"; }
 function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 
 /* ---------- reference data ---------- */
@@ -611,7 +614,7 @@ function vObj() {
     <div class="qr">${dummyQR()}<p class="muted" style="margin-top:12px;font-size:.82rem">Pay ${inr(OBJ_FEE)} to the official CGRSA QR.</p></div>
     <div class="card"><form id="of">
       <h3>1 · Which race?</h3>
-      <div class="grid3"><label class="f" data-n="race">Race<select name="race"><option value="">Select</option>${e.races.map((x) => `<option value="${x}" ${f.race === x ? "selected" : ""}>${RACE[x].quad ? "Quad" : "Inline"} · ${esc(RACE[x].name)}</option>`).join("")}</select><span class="err-t"></span></label>
+      <div class="grid3"><label class="f" data-n="race">Race<select name="race"><option value="">Select</option>${e.races.map((x) => `<option value="${x}" ${f.race === x ? "selected" : ""}>${RACE[x].disc === "Toy Inline" ? "" : RACE[x].disc + " · "}${esc(RACE[x].name)}</option>`).join("")}</select><span class="err-t"></span></label>
         <label class="f" data-n="ag">Age group<select name="ag"><option value="">Select</option>${ags.map((a) => `<option ${f.ag === a ? "selected" : ""}>${a}</option>`).join("")}</select><span class="err-t"></span></label>
         <label class="f" data-n="g">Boys / girls<select name="g"><option value="">Select</option><option value="Boy" ${f.g === "Boy" ? "selected" : ""}>Boys</option><option value="Girl" ${f.g === "Girl" ? "selected" : ""}>Girls</option></select><span class="err-t"></span></label></div>
       <label class="f">About which skater or incident <small>(optional, e.g. race no. 151, heat 2)</small><input name="against" value="${esc(f.against || "")}"></label>
@@ -954,7 +957,7 @@ function vOverview() {
   const byAge = (f) => AGES.map((a) => { const [b, g] = BG((p) => f(p) && p.ag === a); return { l: a, b, g }; });
   const tile = (t, n, sub) => `<div class="stat"><small>${t}</small><b>${n}</b>${sub ? `<span class="muted">${sub}</span>` : ""}</div>`;
   const [qb, qg] = BG(isQ), [ib, ig] = BG(isI), [pb, pg] = BG(isP);
-  const raceMatrix = (quad) => { const rs = e.races.filter((x) => RACE[x].quad === quad);
+  const raceMatrix = (d) => { const rs = e.races.filter((x) => RACE[x].disc === d);
     return `<div class="tbl-wrap"><table><tr><th>Race</th>${AGES.map((a) => `<th>${a}<br><span style="font-weight:500;text-transform:none">B / G</span></th>`).join("")}<th>Total</th></tr>
       ${rs.map((x) => { const cells = AGES.map((a) => { const b = cnt((p) => p.ag === a && p.s.gender === "Boy" && p.r.races.includes(x)), g = cnt((p) => p.ag === a && p.s.gender === "Girl" && p.r.races.includes(x)); return [b, g]; });
         const t = cells.reduce((a, c) => a + c[0] + c[1], 0);
@@ -974,8 +977,8 @@ function vOverview() {
     <div class="card"><h3>Inline · by age group</h3>${legend()}${vbars(byAge(isI))}${ageTable(byAge(isI))}</div>
   </div>
   <div class="card" style="margin-bottom:16px"><h3>Promotional · by age group</h3>${legend()}${ageTable(byAge(isP))}</div>
-  <div class="card" style="margin-bottom:16px"><h3>Race entries · Quad</h3><p class="muted" style="margin:-4px 0 12px">Boys / girls entered in each race by age group, for planning the schedule.</p>${raceMatrix(true)}</div>
-  <div class="card"><h3>Race entries · Inline</h3>${raceMatrix(false)}</div>`;
+  <div class="card" style="margin-bottom:16px"><h3>Race entries · Quad</h3><p class="muted" style="margin:-4px 0 12px">Boys / girls entered in each race by age group, for planning the schedule.</p>${raceMatrix("Quad")}</div>
+  <div class="card"><h3>Race entries · Inline</h3>${raceMatrix("Inline")}</div>${e.races.some((x) => RACE[x].disc === "Toy Inline") ? `<div class="card" style="margin-top:16px"><h3>Race entries · Toy Inline</h3>${raceMatrix("Toy Inline")}</div>` : ""}`;
   const oe = $("#oe"); if (oe) oe.onchange = (x) => { vOverview.e = x.target.value; render(); };
 }
 
@@ -1103,7 +1106,7 @@ function vResults() {
     `${Object.values(DB.res).some((x) => x.done) ? `<button class="btn btn-g" id="allpdf">All final results PDF</button>` : ""}`);
   if (!numbered) { V().innerHTML = h + `<div class="card empty">Generate race numbers first (Dashboard → Generate race numbers).</div>`; return; }
   h += `<div class="card"><div class="sec-t">1 · Race</div>`;
-  for (const quad of [true, false]) h += `<p class="muted" style="margin:6px 0">${quad ? "Quad" : "Inline"}</p><div class="tabs2">${e.races.filter((x) => RACE[x].quad === quad && !RACE[x].team).map((x) => `<button data-race="${x}" class="${st.race === x ? "on" : ""}">${esc(RACE[x].name)}</button>`).join("")}</div>`;
+  for (const quad of ["Quad", "Inline", "Toy Inline"].filter((d) => e.races.some((x) => RACE[x].disc === d && !RACE[x].team))) h += `<p class="muted" style="margin:6px 0">${quad}</p><div class="tabs2">${e.races.filter((x) => RACE[x].disc === quad && !RACE[x].team).map((x) => `<button data-race="${x}" class="${st.race === x ? "on" : ""}">${esc(RACE[x].name)}</button>`).join("")}</div>`;
   if (e.races.some((x) => RACE[x].team)) h += `<p class="muted" style="margin-top:8px;font-size:.84rem">Relay is a team race: its entries are on the Race sheets page; relay team results are recorded separately.</p>`;
   if (st.race) h += `<div class="sec-t" style="margin-top:18px">2 · Age group &amp; gender</div><div class="tabs2">${AGES.filter((a) => RACE[st.race].dist[a]).flatMap((a) => ["Boy", "Girl"].map((g) => { const n = cnt(st.race, a, g); return `<button data-ag="${a}|${g}" class="${st.ag === a && st.g === g ? "on" : ""}" ${n ? "" : "disabled style='opacity:.4'"}>${a} ${g === "Boy" ? "Boys" : "Girls"} <span style="opacity:.6">${n}</span>${done(st.race, a, g) ? " ✓" : ""}</button>`; })).join("")}</div>`;
   h += `</div>`;
@@ -1154,7 +1157,7 @@ function resultsCard(key, withBtn) {
   return `<div class="rsheet${withBtn ? " on-screen" : ""}">
     <div class="rs-top"><img src="${LOGO}" alt=""><div><div class="rs-org">Chhattisgarh Roller Skating Association</div><div class="rs-ev">${esc(e.name)} · ${evDates(e)} · ${esc(e.venue)}</div></div>
       ${withBtn ? `<span class="no-print" style="margin-left:auto;display:flex;gap:8px"><button class="btn btn-g" id="rprint" style="background:#fff">🖨 Print</button><button class="btn btn-p" id="rpdf">Download PDF</button></span>` : ""}</div>
-    <div class="rs-title"><span>${RACE[x].quad ? "Quad" : "Inline"} · ${esc(RACE[x].group.split(" ")[1])}</span><h2>${esc(RACE[x].name)} · ${esc(RACE[x].dist[a])}</h2><b>Age group ${a} · ${g === "Boy" ? "Boys" : "Girls"}</b></div>
+    <div class="rs-title"><span>${RACE[x].disc} · ${esc(RACE[x].group.split(" ").pop())}</span><h2>${esc(RACE[x].name)} · ${esc(RACE[x].dist[a])}</h2><b>Age group ${a} · ${g === "Boy" ? "Boys" : "Girls"}</b></div>
     <div class="rs-pod">${pod.map((f) => { const r = reg(f.id), sk = stu(r.studentId); return `<div class="p ${md[f.pos - 1]}"><i>${f.pos}</i><b>${esc(sk.name)}</b><span>No. ${RN(r)} · ${esc(clubName(sk).replace(" (not registered)", ""))}</span><em>${esc(fmtT(f.time))}</em></div>`; }).join("")}</div>
     <table class="rs-tbl"><tr><th>Pos</th><th>No.</th><th>Skater</th><th>Club</th><th>Coach</th><th>District</th><th>Time</th><th>Medal</th></tr>${G.final.map(row).join("")}
       ${elim.length ? `<tr><td colspan="8" class="rs-sub">Did not reach the final</td></tr>${elim.map((f) => { const r = reg(f.id), sk = stu(r.studentId); return `<tr class="el"><td class="pos">—</td><td><b>${RN(r)}</b></td><td>${esc(sk.name)}</td><td>${esc(clubName(sk).replace(" (not registered)", ""))}</td><td>${esc(coachName(sk).replace(" (not registered)", ""))}</td><td>${esc(sk.district)}</td><td class="tm">${esc(fmtT(f.time))}</td><td class="muted">${esc(f.round)}</td></tr>`; }).join("")}` : ""}</table>
@@ -1163,7 +1166,7 @@ function resultsCard(key, withBtn) {
 function heatSheetHTML(key, ri) {
   const G = DB.res[key], [eid, x, a, g] = key.split("|"), e = ev(eid), rd = G.rounds[ri], done = !(ri === G.rounds.length - 1 && !G.done);
   return `<div class="rsheet"><div class="rs-top"><img src="${LOGO}" alt=""><div><div class="rs-org">Chhattisgarh Roller Skating Association</div><div class="rs-ev">${esc(e.name)} · ${evDates(e)} · ${esc(e.venue)}</div></div></div>
-    <div class="rs-title"><span>${RACE[x].quad ? "Quad" : "Inline"} · ${esc(rd.name)}</span><h2>${esc(RACE[x].name)} · ${esc(RACE[x].dist[a])}</h2><b>Age group ${a} · ${g === "Boy" ? "Boys" : "Girls"}${rd.adv ? ` · best ${rd.adv}${rd.perHeat ? " from each heat" : ""} go through` : ""}</b></div>
+    <div class="rs-title"><span>${RACE[x].disc} · ${esc(rd.name)}</span><h2>${esc(RACE[x].name)} · ${esc(RACE[x].dist[a])}</h2><b>Age group ${a} · ${g === "Boy" ? "Boys" : "Girls"}${rd.adv ? ` · best ${rd.adv}${rd.perHeat ? " from each heat" : ""} go through` : ""}</b></div>
     ${rd.heats.map((ht, hi) => { const rk = rankOf(ht, rd.times); return `<table class="rs-tbl" style="margin-top:12px"><tr><th colspan="6" style="background:var(--navy);color:#fff">${rd.heats.length > 1 ? (rd.size === 2 ? "Pair " : "Heat ") + (hi + 1) : esc(rd.name)} · ${ht.length} skaters</th></tr><tr><th>#</th><th>No.</th><th>Skater</th><th>Club</th><th>Time</th><th>Pos</th></tr>
       ${ht.map((id, i) => { const r = reg(id), sk = stu(r.studentId), t = rd.times[id], q = (rd.qualified || []).includes(id); return `<tr><td>${i + 1}</td><td><b>${RN(r)}</b></td><td>${esc(sk.name)}</td><td>${esc(clubName(sk).replace(" (not registered)", ""))}</td><td class="tm">${done ? esc(fmtT(t)) : ""}</td><td>${done && typeof t === "number" ? rk.indexOf(id) + 1 + (q ? " Q" : "") : ""}</td></tr>`; }).join("")}</table>`; }).join("")}
     <div class="rs-foot"><span>${done ? "Times recorded" : "Times to be filled in by officials"}</span><span>Printed ${fmtDT(now())}</span></div></div>`;
@@ -1183,7 +1186,7 @@ function vSheets() {
   const inRace = (x) => P.filter((p) => p.r.races.includes(x));
   const step = (n, t) => `<div class="sec-t" style="margin-top:${n > 1 ? 22 : 0}px">${n} · ${t}</div>`;
   let h = head("Race sheets", "Choose a race, then an age group and gender, to get the race sheet.") + `<div class="card">` + step(1, "Race");
-  for (const quad of [true, false]) h += `<p class="muted" style="margin:6px 0">${quad ? "Quad" : "Inline"}</p><div class="tabs2">${e.races.filter((x) => RACE[x].quad === quad).map((x) => `<button data-race="${x}" class="${st.race === x ? "on" : ""}">${esc(RACE[x].name)} <span style="opacity:.6">${inRace(x).length}</span></button>`).join("")}</div>`;
+  for (const quad of ["Quad", "Inline", "Toy Inline"].filter((d) => e.races.some((x) => RACE[x].disc === d))) h += `<p class="muted" style="margin:6px 0">${quad}</p><div class="tabs2">${e.races.filter((x) => RACE[x].disc === quad).map((x) => `<button data-race="${x}" class="${st.race === x ? "on" : ""}">${esc(RACE[x].name)} <span style="opacity:.6">${inRace(x).length}</span></button>`).join("")}</div>`;
   if (st.race) h += step(2, "Age group") + `<div class="tabs2">${AGES.map((a) => { const n = inRace(st.race).filter((p) => p.ag === a).length; if (!RACE[st.race].dist[a]) return ""; return `<button data-ag="${a}" class="${st.ag === a ? "on" : ""}" ${n ? "" : "disabled style='opacity:.4'"}>${a} <span style="opacity:.6">${n}</span></button>`; }).join("")}</div>`;
   if (st.race && st.ag) h += step(3, "Gender") + `<div class="tabs2">${[["Boy", "Boys"], ["Girl", "Girls"]].map(([g, l]) => { const n = inRace(st.race).filter((p) => p.ag === st.ag && p.s.gender === g).length; return `<button data-g="${g}" class="${st.g === g ? "on" : ""}" ${n ? "" : "disabled style='opacity:.4'"}>${l} <span style="opacity:.6">${n}</span></button>`; }).join("")}</div>`;
   h += `</div>`;
@@ -1193,7 +1196,7 @@ function vSheets() {
     h += `<div class="card sheet" style="margin-top:16px">
       <div class="rowflex"><img src="${LOGO}" alt="" style="width:54px;height:54px"><div><b class="cond" style="font-size:1.35rem;text-transform:uppercase">${esc(e.name)}</b><div class="muted">${evDates(e)} · ${esc(e.venue)}</div></div><span class="spacer"></span>
         <div class="no-print rowflex"><button class="btn btn-p" id="pdf">Download PDF</button></div></div>
-      <div class="kv" style="margin-top:16px"><div><small>Race</small><b>${esc(RACE[st.race].name)} · ${esc(RACE[st.race].dist[st.ag])}</b></div><div><small>Category</small><b>${RACE[st.race].quad ? "Quad" : "Inline"} · ${esc(RACE[st.race].group)}</b></div><div><small>Age group</small><b>${st.ag}</b></div><div><small>Gender</small><b>${st.g === "Boy" ? "Boys" : "Girls"} · ${list.length} skaters</b></div></div>
+      <div class="kv" style="margin-top:16px"><div><small>Race</small><b>${esc(RACE[st.race].name)} · ${esc(RACE[st.race].dist[st.ag])}</b></div><div><small>Category</small><b>${RACE[st.race].disc} · ${esc(RACE[st.race].group.split(" ").pop())}</b></div><div><small>Age group</small><b>${st.ag}</b></div><div><small>Gender</small><b>${st.g === "Boy" ? "Boys" : "Girls"} · ${list.length} skaters</b></div></div>
       ${unpaid ? `<div class="alert alert-a no-print">${unpaid} skater(s) on this sheet haven’t had their fee verified yet (marked *).</div>` : ""}
       <div class="tbl-wrap"><table><tr><th>#</th><th>Race no.</th><th>Skater</th><th>Club</th><th>Heat</th><th>Time</th><th>Position</th></tr>
       ${list.map((p, i) => `<tr><td>${i + 1}</td><td><b>${RN(p.r)}</b>${["paid", "offline"].includes(p.r.status) ? "" : " *"}</td><td>${esc(p.s.name)}</td><td>${esc(clubName(p.s))}</td><td></td><td></td><td></td></tr>`).join("")}</table></div>
@@ -1424,6 +1427,7 @@ function regForm({ eventId, into, manual }) {
         ${existingParent ? `<div class="alert alert-b">This mobile number already belongs to <b>${esc(existingParent.name)}</b>. The new skater will be added to the same parent account.</div>` : ""}
         <div class="grid2">${f("gender", "Gender", `<select name="gender" ${lock}><option value="">Select</option>${["Boy", "Girl"].map((g) => `<option ${s.gender === g ? "selected" : ""}>${g}</option>`).join("")}</select>`)}
           ${f("dob", "Date of birth", `<input name="dob" type="date" value="${esc(s.dob || "")}" ${lock}>`)}</div>
+        <div class="rule" id="agehint" style="display:none;margin:-4px 0 14px"></div>
         <div class="grid2">${f("school", "School", `<input name="school" value="${esc(s.school || "")}" ${lock}>`)}${f("rsfi", "RSFI registration number", `<input name="rsfi" value="${esc(s.rsfi || "")}" ${lock}>`, "(not mandatory for this local championship)")}</div>
         <div class="grid2">${f("district", "District", `<select name="district" ${lock}><option value="">Select</option>${DISTRICTS.map((d) => `<option ${s.district === d ? "selected" : ""}>${d}</option>`).join("")}</select>`)}${f("city", "City", `<input name="city" value="${esc(s.city || "")}" ${lock}>`)}</div>
         <div class="grid2">${f("clubId", "Club name", `<select name="clubId" ${lock}><option value="">Select club</option>${clubOpts.map((c) => `<option value="${c.id}" ${s.clubId === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="other" ${s.clubId === "other" ? "selected" : ""}>Other (club not listed)</option><option value="none" ${s.clubId === "none" ? "selected" : ""}>No club (individual)</option></select>`, "· clubs registered with CGRSA")}
@@ -1441,7 +1445,7 @@ function regForm({ eventId, into, manual }) {
       h = `${steps}<div class="sec-t">2 · Discipline &amp; races</div>
         <div class="rule"><span>Age on ${fmtD(e.cutoff)}: <b>${age}</b> · Age group</span><b>${ag}</b></div>
         ${dup ? `<div class="alert alert-r">${esc(s.name)} is already registered for this championship (race no. ${RN(dup)}).</div>` : ""}
-        ${f("cat", "Discipline", `<select name="cat"><option value="">Select</option>${[["Quad", "Quad"], ["Inline", "Inline"], ["Promotional", `Promotional (${["Toy Inline", "Tenacity"].filter((x) => e.cats.includes("Promotional – " + x)).join(" / ")})`], ["Artistic", "Artistic"], ["Skateboarding", "Skateboarding"]].filter(([v]) => v === "Promotional" ? e.cats.some((c) => c.startsWith("Promotional")) : e.cats.includes(v)).map(([v, l]) => `<option value="${v}" ${(state.cat.startsWith("Promotional") ? "Promotional" : state.cat) === v ? "selected" : ""}>${l}</option>`).join("")}</select>`, "· Quad skaters see only Quad races; Inline skaters only Inline races")}
+        ${f("cat", "Discipline", `<select name="cat"><option value="">Select</option>${[["Quad", "Quad"], ["Inline", "Inline"], ["Promotional", `Promotional (${["Toy Inline", "Tenacity"].filter((x) => e.cats.includes("Promotional – " + x)).join(" / ")})`], ["Artistic", "Artistic"], ["Skateboarding", "Skateboarding"]].filter(([v]) => v === "Promotional" ? e.cats.some((c) => c.startsWith("Promotional")) : e.cats.includes(v)).filter(([v]) => !(ag === "Under 6" && (v === "Artistic" || v === "Skateboarding"))).map(([v, l]) => `<option value="${v}" ${(state.cat.startsWith("Promotional") ? "Promotional" : state.cat) === v ? "selected" : ""}>${l}</option>`).join("")}</select>`, "· Quad skaters see only Quad races; Inline skaters only Inline races")}
         ${state.cat.startsWith("Promotional") ? f("promo", "Promotional event", `<select name="promo"><option value="">Select</option>${["Toy Inline", "Tenacity"].filter((x) => e.cats.includes("Promotional – " + x)).map((x) => `<option ${state.cat === "Promotional – " + x ? "selected" : ""}>${x}</option>`).join("")}</select>`, "· same age groups as Quad and Inline") : ""}
         ${state.cat && !isSpeed(state.cat) ? `<div class="alert alert-b">Events for ${esc(state.cat === "Promotional" ? "Promotional" : state.cat)} will be announced by CGRSA. You can register now; events will be added later.</div>` : ""}
         ${pool.length ? `<div class="rule"><span>${e.rule === "cgrsa" ? `RSFI rule · ${state.cat} ${ag}: up to ${max} of ${pool.length} race${pool.length === 1 ? "" : "s"}` : "Event rule"}</span><b><span id="cnt">${chosen}</span> of ${max} chosen</b></div>
@@ -1483,6 +1487,10 @@ function regForm({ eventId, into, manual }) {
       q("clubId").onchange = () => { keep(); draw(); };
       q("coachId").onchange = () => { keep(); draw(); };
       q("phone").onchange = () => { keep(); draw(); };
+      const ageHint = () => { const el = host.querySelector("#agehint"), d = q("dob").value, e2 = ev(state.eventId); if (!el) return;
+        const a = d ? ageOn(d, e2.cutoff) : null, okd = d && !(new Date(d) > new Date()) && a >= 3 && a < 100;
+        el.style.display = okd ? "" : "none"; const fl = host.querySelector('[data-n="dob"]'); if (okd && fl) { fl.classList.remove("bad"); fl.querySelector(".err-t").textContent = ""; } if (okd) el.innerHTML = `<span>Age on ${fmtD(e2.cutoff)}: <b>${a}</b> · Age group</span><b>${ageGroup(a)}</b>`; };
+      q("dob").addEventListener("input", ageHint); q("dob").addEventListener("change", ageHint); q("ev").addEventListener("change", ageHint); ageHint();
       host.querySelector("[data-next]").onclick = () => {
         keep(); const s = state.s; let ok = true;
         $$(".f.bad", host).forEach((x) => x.classList.remove("bad"));
@@ -1491,7 +1499,7 @@ function regForm({ eventId, into, manual }) {
           if (!/^[6-9]\d{9}$/.test(s.phone || "")) ok = !!err("phone", "Enter a valid 10-digit mobile number.");
           if (!s.gender) ok = !!err("gender", "Select gender.");
           if (!s.dob) ok = !!err("dob", "Enter date of birth.");
-          else if (!ageGroup(ageOn(s.dob, ev(state.eventId).cutoff))) ok = !!err("dob", "Skaters must be at least 6 years old on the cut-off date.");
+          else if (new Date(s.dob) > new Date() || ageOn(s.dob, ev(state.eventId).cutoff) < 3) ok = !!err("dob", "Please check the date of birth.");
           if (!s.school) ok = !!err("school", "Enter the school name.");
           if (s.rsfi && DB.students.some((x) => x.rsfi === s.rsfi)) ok = !!err("rsfi", "A skater with this RSFI number is already registered. Choose them from the Skater list.");
           if (!s.district) ok = !!err("district", "Select district.");

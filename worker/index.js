@@ -79,11 +79,11 @@ async function init(env) {
 async function seed(db) {
   // Clubs and coaches as listed on cgskate.com; the championship from the CGRSA circular.
   const clubs = [["c1", "Trueno Sports Management", ""], ["c2", "Royalion Speed Skating Club", ""], ["c3", "Golden Roller Skating Club", "Raipur"],
-    ["c4", "Raigarh Skating Club (Rolling Stones)", "Raigarh"], ["c5", "Bastar Roller Skating Club", "Bastar"], ["c6", "Sandbox's Innovation", ""]]
+    ["c4", "Raigarh Skating Club", "Raigarh"], ["c5", "Bastar Roller Skating Club", "Bastar"], ["c6", "Sandbox's Innovation", ""]]
     .map(([id, name, district]) => ({ id, name, district, active: true }));
   const coaches = []; // coaches create their own accounts and CGRSA approves them (no pre-filled coach list)
   const events = [{ id: "e1", name: "Chhattisgarh State Roller Sports Ranking Championship 2027", date: "2027-01-08", end: "2027-01-10", time: "08:00", venue: "Pink Ground, Bilaspur",
-    cutoff: "2027-12-31", rule: "cgrsa", custom: 2, races: ["q1", "q2", "q3", "i1", "i2", "i3", "i4", "i7"], // rink races + relay, as set on the live portal (no Elimination, road or mixed relay)
+    cutoff: "2027-12-31", rule: "cgrsa", custom: 2, races: ["q1", "q2", "q3", "i1", "i2", "i3", "i4", "i7", "t1", "t2"], // rink races + relay, as set on the live portal (no Elimination, road or mixed relay)
     cats: ["Quad", "Inline", "Promotional – Toy Inline"], open: true, certs: false }];
   const put = (coll, d) => db.prepare("INSERT OR IGNORE INTO docs (coll, id, data) VALUES (?, ?, ?)").bind(coll, d.id, JSON.stringify(d));
   await db.batch([...clubs.map((d) => put("clubs", d)), ...coaches.map((d) => put("coaches", d)), ...events.map((d) => put("events", d)),
