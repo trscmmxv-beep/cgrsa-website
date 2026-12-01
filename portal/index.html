@@ -1435,7 +1435,7 @@ function regForm({ eventId, into, manual }) {
         <div class="grid2">${f("district", "District", `<select name="district" ${lock}><option value="">Select</option>${DISTRICTS.map((d) => `<option ${s.district === d ? "selected" : ""}>${d}</option>`).join("")}</select>`)}${f("city", "City", `<input name="city" value="${esc(s.city || "")}" ${lock}>`)}</div>
         <div class="grid2">${f("clubId", "Club name", `<select name="clubId" ${lock}><option value="">Select club</option>${clubOpts.map((c) => `<option value="${c.id}" ${s.clubId === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="other" ${s.clubId === "other" ? "selected" : ""}>Other (club not listed)</option><option value="none" ${s.clubId === "none" ? "selected" : ""}>No club (individual)</option></select>`, "· clubs registered with CGRSA")}
           ${f("coachId", "Coach name", `<select name="coachId" ${ME.role === "coach" ? "disabled" : lock}><option value="">Select coach</option>${coachOpts.map((c) => `<option value="${c.id}" ${s.coachId === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="other" ${s.coachId === "other" ? "selected" : ""}>Other (coach not listed)</option><option value="none" ${s.coachId === "none" ? "selected" : ""}>No coach</option></select>`, ME.role === "coach" ? "" : ofClub.length ? `· coaches of ${esc(club(s.clubId).name)}` : "· choose the club first to see its coaches")}</div>
-        ${s.clubId === "other" || s.coachId === "other" ? `<div class="grid2">${s.clubId === "other" ? f("clubOther", "Type your club name", `<input name="clubOther" value="${esc(s.clubOther || "")}" ${lock}>`) : "<span></span>"}${s.coachId === "other" ? f("coachOther", "Type your coach’s name", `<input name="coachOther" value="${esc(s.coachOther || "")}" ${lock}>`) : ""}</div>` : ""}
+        ${s.clubId === "other" || s.coachId === "other" ? `<div class="grid2">${s.clubId === "other" ? f("clubOther", "Type your club name", `<input name="clubOther" value="${esc(s.clubOther || "")}" ${lock}>`) : "<span></span>"}${s.coachId === "other" ? f("coachOther", "Coach’s full name (first name and surname)", `<input name="coachOther" value="${esc(s.coachOther || "")}" ${lock}>`) : ""}</div>` : ""}
         ${state.sid ? `<p class="muted">Details of an existing skater can only be changed by the CGRSA office.</p>` : ""}
         <div class="foot"><button class="btn btn-n" data-next>Continue</button></div>`;
     }
@@ -1512,7 +1512,7 @@ function regForm({ eventId, into, manual }) {
           if (!s.clubId) ok = !!err("clubId", "Select the club, or choose Other / No club.");
           if (s.clubId === "other" && !s.clubOther) ok = !!err("clubOther", "Type the club name.");
           if (!s.coachId) ok = !!err("coachId", "Select the coach, or choose Other / No coach.");
-          if (s.coachId === "other" && !s.coachOther) ok = !!err("coachOther", "Type the coach’s name.");
+          if (s.coachId === "other" && String(s.coachOther || "").trim().split(/\s+/).filter((w) => /[A-Za-z\u0900-\u097F]{2,}/.test(w)).length < 2) ok = !!err("coachOther", "Type the coach’s full name (first name and surname) so CGRSA can identify the coach.");
           const owner = DB.users.find((u) => u.login === s.phone);
           if (ME.role === "coach" && owner && owner.role !== "guardian") ok = !!err("phone", "This number belongs to a staff account. Use the parent’s number.");
         }
