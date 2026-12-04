@@ -521,3 +521,37 @@
   .dir-president small{display:block;font-size:.72rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--saffron-2);font-weight:600}
   .dir-president b{display:block;font-size:1.1rem}
   .dir-heads{display:grid;gap:10px}
+/* ===== Hero: Team Chhattisgarh video (64th Nationals) ===== */
+/* the video is a wide cinematic band across the top of the hero; the headline rises over its lower edge */
+.hero.has-team{--band:min(calc(100vw / 2.35),760px);display:block;min-height:0;padding-top:calc(var(--band) - 150px)}
+.hero.has-team .emblem{display:none}
+.hero.has-team .hero-bg{bottom:auto;height:var(--band)}
+.hero.has-team .hero-bg video{display:block;object-position:50% 40%}
+.hero.has-team .hero-shade{bottom:auto;height:var(--band);background:linear-gradient(180deg,rgba(11,15,48,.10) 0%,rgba(11,15,48,0) 38%,rgba(11,15,48,.72) 78%,#0b0f30 100%),linear-gradient(90deg,rgba(11,15,48,.55) 0%,rgba(11,15,48,0) 45%)}
+.hero.has-team .hero-grid{padding:0 0 70px}
+.hero.has-team h1{text-shadow:0 4px 30px rgba(11,15,48,.8)}
+.hero-team{position:absolute;left:0;right:0;top:calc(var(--band) - 215px);z-index:4;pointer-events:none}
+.ht-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.ht-chip,.ht-actions{pointer-events:auto}
+.ht-chip{display:flex;align-items:center;gap:12px;padding:9px 18px 9px 9px;border-radius:999px;background:rgba(11,15,48,.62);border:1px solid rgba(245,184,61,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.ht-pill{font-size:.68rem;font-weight:700;letter-spacing:1.4px;padding:6px 11px;border-radius:999px;background:var(--n-gold);color:#1a1440;text-transform:uppercase;white-space:nowrap}
+.ht-say{font-size:.95rem;color:#fff}.ht-say b{color:var(--n-gold-2)}.ht-say em{font-style:normal;font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:1.15rem;text-transform:uppercase;letter-spacing:.5px}.ht-say i{font-style:normal;color:#ff4d5a}
+.ht-actions{display:flex;gap:10px}
+.ht-sound,.ht-link{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;font:600 .85rem Inter,sans-serif;color:#fff;border:1px solid rgba(255,255,255,.35);background:rgba(11,15,48,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;transition:.2s;white-space:nowrap}
+.ht-sound:hover,.ht-link:hover{border-color:var(--n-gold);color:var(--n-gold-2)}
+.ht-sound[aria-pressed="true"]{border-color:var(--n-gold);background:rgba(245,184,61,.18)}
+@media (max-width:960px){
+  .hero.has-team{--band:calc(100vw / 2.1);padding-top:calc(var(--band) + 14px)}
+  .hero.has-team .hero-shade{background:linear-gradient(180deg,rgba(11,15,48,0) 0%,rgba(11,15,48,0) 50%,rgba(11,15,48,.85) 88%,#0b0f30 100%)}
+  .hero.has-team .hero-grid{padding:10px 0 44px}
+  .hero-team{top:calc(var(--band) - 46px)}
+  .ht-says{display:none}
+  .ht-say em{white-space:nowrap}
+  .ht-row{justify-content:space-between;gap:8px;flex-wrap:nowrap}
+  .ht-chip{padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .ht-pill{display:none}
+  .ht-say{font-size:.8rem;text-shadow:0 2px 10px rgba(0,0,0,.8)}.ht-say b{display:none}.ht-say em{font-size:1.1rem}
+  .ht-link{display:none}
+  .ht-sound{padding:7px 12px;font-size:.75rem}
+}
+@media (max-width:400px){.ht-tap{display:none}.ht-say em{font-size:1rem}.ht-sound{padding:6px 11px}}

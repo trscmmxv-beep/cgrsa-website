@@ -17,10 +17,16 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && MN.classList.contains("open")) { set(false); MB.focus(); } });
   }
   // hero video: only on larger screens, without Save-Data or reduced motion
-  const HV = document.querySelector("video[data-src]");
-  if (HV && matchMedia("(min-width:961px)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection && navigator.connection.saveData)) {
-    HV.src = HV.dataset.src; HV.preload = "auto"; const pl = HV.play(); if (pl && pl.catch) pl.catch(() => {});
-  }
+  const HV = document.querySelector("video[data-src]"), TEAM = !!document.querySelector(".hero.has-team");
+  const loadHV = () => { if (!HV.src) { HV.src = HV.dataset.src; HV.preload = "auto"; } const pl = HV.play(); if (pl && pl.catch) pl.catch(() => {}); };
+  if (HV && (TEAM || matchMedia("(min-width:961px)").matches) && !matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection && navigator.connection.saveData)) loadHV();
+  // team video: tap for sound (plays from the start with the chant)
+  const HS = document.querySelector(".ht-sound");
+  if (HV && HS) HS.addEventListener("click", () => {
+    HV.muted = !HV.muted; if (!HV.muted) HV.currentTime = 0; loadHV();
+    HS.setAttribute("aria-pressed", String(!HV.muted));
+    HS.innerHTML = HV.muted ? '<span aria-hidden="true">🔇</span> <span class="ht-tap">Tap for </span>sound' : '<span aria-hidden="true">🔊</span> Sound on';
+  });
   // year + reveal
   document.querySelectorAll(".yr").forEach((e) => (e.textContent = new Date().getFullYear()));
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.1 });
