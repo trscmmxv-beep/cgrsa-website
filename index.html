@@ -47,14 +47,14 @@
     <span class="go">View the team →</span></div>
 </a>
 <!-- ================= HERO ================= -->
-<section class="hero has-team">
+<section class="hero has-team has-photo">
   <div class="hero-bg" id="hero-bg" aria-hidden="true">
     <div class="slide on" style="background-image:url(assets/photos/hero-speed.jpg)"></div>
     <div class="slide" style="background-image:url(assets/gallery/state-ranking-2026/2.jpg)"></div>
     <div class="slide" style="background-image:url(assets/photos/rink-night.jpg)"></div>
     <div class="slide" style="background-image:url(assets/photos/team-chhattisgarh-2021.jpg)"></div>
     <div class="slide" style="background-image:url(assets/gallery/highlights/1.jpg)"></div>
-    <video muted loop playsinline preload="none" poster="assets/video/team-chhattisgarh-hero-poster.jpg" data-src="assets/video/team-chhattisgarh-hero.mp4" aria-hidden="true"></video>
+    <img class="hero-photo" src="assets/photos/team-day-2400.jpg" srcset="assets/photos/team-day-1280.jpg 1280w, assets/photos/team-day-2400.jpg 2400w" sizes="100vw" alt="Team Chhattisgarh at the 64th National Roller Skating Championships 2026, Bengaluru" fetchpriority="high">
   </div>
   <div class="hero-shade"></div>
   <div class="speed-lines" id="lines"></div>
@@ -84,11 +84,28 @@
       </div>
       <div class="orbit-logo a"><div class="logo"><img src="assets/rsfi-logo.png" alt="Roller Skating Federation of India logo" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'fallback',textContent:'RSFI'}))"></div></div>
           </div>
+    <div class="hero-cards">
+    <div class="hero-rink hero-card reveal">
+      <div class="hr-frame">
+        <div class="hr-tabs" role="tablist"><button type="button" role="tab" data-tab="0" class="on" aria-selected="true">Cadet</button><button type="button" role="tab" data-tab="1" aria-selected="false">Senior</button></div>
+        <video class="on" muted loop playsinline preload="none" poster="assets/video/team-chant-card-poster.jpg" data-rink="assets/video/team-chant-card.mp4" data-pill="We ❤ Chhattisgarh" data-title="Team Chhattisgarh says it loud (Cadet)" data-sub="Tap Sound to hear the team’s chant" aria-hidden="true"></video>
+        <video muted loop playsinline preload="none" poster="assets/video/team-venue-poster.jpg" data-rink="assets/video/team-venue.mp4" data-pill="At the venue" data-title="Team Chhattisgarh says it loud (Senior)" data-sub="64th Nationals · Bengaluru · 5–15 December 2026" aria-hidden="true"></video>
+        <button class="hr-sound" type="button" aria-pressed="false"><span aria-hidden="true">🔇</span> Sound</button>
+        <div class="hr-cap"><span class="hr-pill gold">We ❤ Chhattisgarh</span><b>Team Chhattisgarh says it loud (Cadet)</b><small>Tap Sound to hear the team’s chant</small></div>
+      </div>
+    </div>
+    <div class="hero-rink reveal">
+      <div class="hr-frame">
+        <video muted loop playsinline preload="none" poster="assets/video/hero-rink-poster.jpg" data-rink="assets/video/hero-rink.mp4" aria-hidden="true"></video>
+        <div class="hr-cap"><span class="hr-pill"><i></i> On the rink</span><b>Training and racing across Chhattisgarh</b><small>State championships · district events · coaching camps</small></div>
+      </div>
+    </div>
+    </div>
   </div>
   <div class="hero-team">
     <div class="wrap ht-row">
-      <div class="ht-chip"><span class="ht-pill">64th Nationals 2026 · Bengaluru</span><span class="ht-say"><b>Team Chhattisgarh</b><span class="ht-says"> says </span><em>“We <i aria-hidden="true">❤</i> Chhattisgarh”</em></span></div>
-      <div class="ht-actions"><button class="ht-sound" type="button" aria-pressed="false"><span aria-hidden="true">🔇</span> <span class="ht-tap">Tap for </span>sound</button><a href="/nationals-64" class="ht-link">Meet the team →</a></div>
+      <div class="ht-chip"><span class="ht-pill">64th Nationals 2026 · Bengaluru</span><span class="ht-say"><b>Team Chhattisgarh (Senior)</b><span class="ht-says"> · </span><em>Ready for the 64th Nationals</em></span></div>
+      <div class="ht-actions"><a href="/nationals-64" class="ht-link">Meet the team →</a></div>
     </div>
   </div>
 </section>

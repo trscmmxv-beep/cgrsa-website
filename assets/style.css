@@ -555,3 +555,46 @@
   .ht-sound{padding:7px 12px;font-size:.75rem}
 }
 @media (max-width:400px){.ht-tap{display:none}.ht-say em{font-size:1rem}.ht-sound{padding:6px 11px}}
+/* ===== Hero: rink video card under the team video ===== */
+.hero-rink{display:none}
+.hero.has-team .hero-rink{display:block;align-self:start;margin-top:56px}
+.hr-frame{position:relative;border-radius:22px;padding:3px;background:linear-gradient(135deg,var(--n-gold),var(--n-violet-2) 55%,rgba(255,255,255,.25));box-shadow:0 28px 70px rgba(0,0,0,.5),0 0 60px rgba(164,59,214,.22);transform:rotate(-1.2deg);transition:transform .4s}
+.hr-frame:hover{transform:rotate(0) translateY(-4px)}
+.hr-frame video{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:19px;background:#0b0f30}
+.hr-cap{position:absolute;left:3px;right:3px;bottom:3px;padding:44px 20px 18px;border-radius:0 0 19px 19px;background:linear-gradient(0deg,rgba(11,15,48,.92),rgba(11,15,48,0));display:flex;flex-direction:column;gap:6px}
+.hr-pill{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font-size:.68rem;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;padding:5px 11px;border-radius:999px;background:rgba(228,31,41,.9);color:#fff}
+.hr-pill i{width:7px;height:7px;border-radius:50%;background:#fff;animation:pulse 1.6s infinite}
+.hr-cap b{font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:1.5rem;text-transform:uppercase;line-height:1.05;color:#fff}
+.hr-cap small{color:#cfd5f5;font-size:.82rem}
+@media (max-width:960px){.hero.has-team .hero-rink{margin-top:0}.hr-frame{transform:none}.hr-cap b{font-size:1.25rem}}
+/* ===== Hero: team photo option + team video cards ===== */
+.hero.has-photo .hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 46%;animation:heroKB 26s ease-in-out infinite alternate;transform-origin:50% 40%}
+@keyframes heroKB{from{transform:scale(1)}to{transform:scale(1.07)}}
+.hero.has-photo .hero-shade{background:linear-gradient(180deg,rgba(11,15,48,.08) 0%,rgba(11,15,48,0) 50%,rgba(11,15,48,.7) 84%,#0b0f30 100%),linear-gradient(90deg,rgba(11,15,48,.5) 0%,rgba(11,15,48,0) 42%)}
+.hero-card .hr-frame video{display:none;aspect-ratio:2/1}
+.hero-card .hr-frame video.on{display:block}
+.hr-pill.gold{background:var(--n-gold);color:#1a1440}
+.hr-sound{position:absolute;top:14px;right:14px;z-index:3;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(11,15,48,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font:600 .78rem Inter,sans-serif;cursor:pointer;transition:.2s}
+.hr-sound:hover,.hr-sound[aria-pressed="true"]{border-color:var(--n-gold);color:var(--n-gold-2)}
+.hr-tabs{position:absolute;top:14px;left:14px;z-index:3;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(11,15,48,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18)}
+.hr-tabs button{border:0;background:none;color:#dfe3ff;font:600 .76rem Inter,sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.hr-tabs button.on{background:var(--n-gold);color:#1a1440}
+@media (max-width:960px){.hr-tabs button{padding:6px 10px;font-size:.7rem}}
+@media (prefers-reduced-motion:reduce){.hero.has-photo .hero-photo{animation:none}}
+.hero.has-photo .hero-bg{overflow:hidden}
+.hero.has-photo .hero-photo{object-position:50% 61%}
+.hero.has-team.has-photo{padding-top:calc(var(--band) - 30px)}
+.hero.has-photo .hero-team{top:calc(var(--band) - 100px)}
+.hero.has-photo .hero-shade{background:linear-gradient(180deg,rgba(11,15,48,.06) 0%,rgba(11,15,48,0) 62%,rgba(11,15,48,.72) 90%,#0b0f30 100%),linear-gradient(90deg,rgba(11,15,48,.35) 0%,rgba(11,15,48,0) 35%)}
+.hero-card .hr-cap{padding:30px 16px 12px;gap:4px}
+.hero-card .hr-cap b{font-size:1.2rem}
+.hero-card .hr-cap small{font-size:.76rem}
+@media (max-width:960px){.hero.has-team.has-photo{padding-top:calc(var(--band) + 14px)}.hero.has-photo .hero-team{top:calc(var(--band) - 46px)}}
+@media (max-width:960px){.hero-card .hr-cap{padding:22px 12px 9px}.hero-card .hr-cap b{font-size:1rem}.hero-card .hr-cap small{display:none}.hero-card .hr-pill{font-size:.6rem;padding:4px 9px}}
+/* updated option C: team video card + rink card stacked, frames straight */
+.hero-cards{display:flex;flex-direction:column;gap:22px;align-self:start;margin-top:56px}
+.hero-cards .hero-rink{margin-top:0}
+.hr-frame,.hr-frame:hover{transform:none}
+.hr-frame:hover{transform:translateY(-3px)}
+@media (max-width:960px){.hero-cards{margin-top:0;gap:16px}}
+

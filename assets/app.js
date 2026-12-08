@@ -20,6 +20,25 @@
   const HV = document.querySelector("video[data-src]"), TEAM = !!document.querySelector(".hero.has-team");
   const loadHV = () => { if (!HV.src) { HV.src = HV.dataset.src; HV.preload = "auto"; } const pl = HV.play(); if (pl && pl.catch) pl.catch(() => {}); };
   if (HV && (TEAM || matchMedia("(min-width:961px)").matches) && !matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection && navigator.connection.saveData)) loadHV();
+  // video cards (rink / team videos): load when in view, pause when out of view; tabs and a sound button
+  const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches || !!(navigator.connection && navigator.connection.saveData);
+  document.querySelectorAll(".hr-frame").forEach((fr) => {
+    const vids = [...fr.querySelectorAll("video[data-rink]")]; if (!vids.length) return;
+    const cur = () => vids.find((v) => v.classList.contains("on")) || vids[0];
+    const go = (v) => { if (!v.src) v.src = v.dataset.rink; const pl = v.play(); if (pl && pl.catch) pl.catch(() => {}); };
+    let seen = false;
+    if ("IntersectionObserver" in window && !STILL) new IntersectionObserver((es) => es.forEach((e) => { seen = e.isIntersecting; if (seen) go(cur()); else vids.forEach((v) => v.pause()); }), { threshold: 0.2 }).observe(fr);
+    const snd = fr.querySelector(".hr-sound"), cap = fr.querySelector(".hr-cap");
+    const label = () => { if (snd) { const on = !cur().muted; snd.setAttribute("aria-pressed", String(on)); snd.innerHTML = on ? '<span aria-hidden="true">🔊</span> Sound on' : '<span aria-hidden="true">🔇</span> Sound'; } };
+    if (snd) snd.addEventListener("click", () => { const v = cur(), m = !v.muted; document.querySelectorAll("video").forEach((x) => (x.muted = true)); document.querySelectorAll(".hr-sound").forEach((x) => { x.setAttribute("aria-pressed", "false"); x.innerHTML = '<span aria-hidden="true">🔇</span> Sound'; }); v.muted = m; if (!m) v.currentTime = 0; go(v); label(); });
+    fr.querySelectorAll(".hr-tabs button").forEach((b) => b.addEventListener("click", () => {
+      const i = +b.dataset.tab, wasOn = !cur().muted;
+      fr.querySelectorAll(".hr-tabs button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", String(x === b)); });
+      vids.forEach((v, j) => { v.classList.toggle("on", j === i); if (j !== i) { v.pause(); v.muted = true; } });
+      const v = vids[i]; v.muted = !wasOn; v.currentTime = 0; go(v); label();
+      if (cap) { cap.querySelector(".hr-pill").textContent = v.dataset.pill; cap.querySelector("b").textContent = v.dataset.title; cap.querySelector("small").textContent = v.dataset.sub; }
+    }));
+  });
   // team video: tap for sound (plays from the start with the chant)
   const HS = document.querySelector(".ht-sound");
   if (HV && HS) HS.addEventListener("click", () => {
