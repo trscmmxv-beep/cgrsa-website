@@ -8,8 +8,11 @@
   const person = (p) => `<div class="person"><div class="ph">${img(p.photo, p.name, initials(p.name))}</div><div><b>${tba(p.name)}</b><small>${esc(p.role || p.post || p.discipline || "")}</small></div></div>`;
 
   window.CGRSA_READY = true;
+  // header: shadow once the page is scrolled
+  const HD = $(".hd");
+  if (HD) { const sc = () => HD.classList.toggle("scrolled", window.scrollY > 40); sc(); window.addEventListener("scroll", sc, { passive: true }); }
   // mobile menu
-  const MB = $(".menu-btn"), MN = $("#site-menu");
+  const MB = $(".menu-btn, .hd-burger"), MN = $("#site-menu");
   if (MB && MN) {
     const set = (open) => { MN.classList.toggle("open", open); MB.setAttribute("aria-expanded", open ? "true" : "false"); };
     MB.addEventListener("click", () => set(!MN.classList.contains("open")));
